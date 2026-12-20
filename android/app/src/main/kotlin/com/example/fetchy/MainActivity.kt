@@ -1,10 +1,17 @@
 package com.example.fetchy
 
+import android.Manifest
 import android.content.Intent
-import android.os.SystemClock
+import android.content.pm.PackageManager
+import android.content.res.Resources
+import android.os.Build
+import android.os.Bundle
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import com.example.fetchy.download.DownloadNotifier
+import com.example.fetchy.download.DownloadRegistry
 import com.example.fetchy.quickfetch.QuickFetchChannelHandler
 import com.example.fetchy.quickfetch.QuickFetchContract
-import com.example.fetchy.root.RootChannelHandler
 import com.example.fetchy.sessions.SessionsChannelHandler
 import com.example.fetchy.storage.StorageChannelHandler
 import com.example.fetchy.update.AppUpdateChannelHandler
@@ -14,10 +21,8 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
 
-    private var shareChannel: MethodChannel? = null
     private var engineChannel: MethodChannel? = null
     private var engineHandler: EngineChannelHandler? = null
-    private var pendingSharedText: String? = null
 
     private var quickFetchChannel: MethodChannel? = null
     private var quickFetchHandler: QuickFetchChannelHandler? = null
@@ -27,8 +32,6 @@ class MainActivity : FlutterActivity() {
 
     private var sessionsChannel: MethodChannel? = null
     private var sessionsHandler: SessionsChannelHandler? = null
-
-    private var rootChannel: MethodChannel? = null
 
     private var storageChannel: MethodChannel? = null
     private var storageHandler: StorageChannelHandler? = null
@@ -43,31 +46,128 @@ class MainActivity : FlutterActivity() {
     /// the tap has been delivered to Dart.
     private var quickFetchTapPending = false
 
-    /// The share intent already handed to Dart. Guards against acting on the
-    /// same share twice when Android recreates or resumes the Activity.
-    private var lastHandledShareIdentity: String? = null
+    /// A download the user asked to continue from its notification, waiting to
+    /// be handed to Dart.
+    ///
+    /// Held rather than acted on immediately for the same reason the Quick
+    /// Fetch tap above is: on a cold start this Activity is configured before
+    /// Dart has installed its handler, so an invoke sent now would vanish. It
+    /// is delivered once the window has focus, by which point the app is up
+    /// and the job store has loaded.
+    private var pendingResumeDownloadId: String? = null
+
+    private var launchChannel: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Android 12+ removes its splash the instant the first Flutter frame
+        // is drawn, which reads as a cut. Instead the lockup eases up a touch
+        // while the splash fades, revealing Home already in place underneath.
+        // Short on purpose: Home is ready, so this only shapes the handover
+        // and never holds the app back.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splash ->
+                splash.iconView?.animate()
+                    ?.scaleX(SPLASH_EXIT_SCALE)
+                    ?.scaleY(SPLASH_EXIT_SCALE)
+                    ?.setDuration(SPLASH_EXIT_MS)
+                    ?.setInterpolator(DecelerateInterpolator())
+                    ?.start()
+                splash.animate()
+                    .alpha(0f)
+                    .setDuration(SPLASH_EXIT_MS)
+                    .setInterpolator(AccelerateInterpolator())
+                    .withEndAction { splash.remove() }
+                    .start()
+            }
+        }
+    }
+
+    /// Makes the next launch's splash match the theme picked in Fetchy.
+    ///
+    /// The system splash follows the phone's dark-mode setting, which is not
+    /// necessarily Fetchy's: a dark Fetchy on a light phone opened on a light
+    /// splash and then flashed dark. Android 13 lets an app choose the splash
+    /// theme for its next launches; before that there is no such control.
+    private fun setLaunchTheme(dark: Boolean?) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        splashScreen.setSplashScreenTheme(
+            when (dark) {
+                true -> R.style.LaunchTheme_SplashDark
+                false -> R.style.LaunchTheme_SplashLight
+                null -> Resources.ID_NULL
+            }
+        )
+    }
+
+    /// Asks, in one system dialog sequence, for the runtime permissions Fetchy
+    /// needs and does not have yet, so the user only has to tap Allow:
+    ///
+    ///  * notifications (Android 13+): download progress and completion;
+    ///  * storage (Android 9 and older only): saving a finished download to
+    ///    shared storage. From Android 10 Fetchy saves through MediaStore,
+    ///    which needs no permission at all, so there is nothing to ask there.
+    ///
+    /// [alreadyAsked] are the permissions this install has asked for before;
+    /// they are never asked again. Returns the permissions a dialog was shown
+    /// for, so the caller can remember them. The outcome is not awaited: every
+    /// path already copes with a refusal (a denied notification is a silent
+    /// no-op, a denied save fails with a clear message).
+    private fun requestStartupPermissions(alreadyAsked: Set<String>): List<String> {
+        val wanted = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+                add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+        }.filter {
+            it !in alreadyAsked && checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+        }
+
+        if (wanted.isEmpty()) return emptyList()
+        return try {
+            requestPermissions(wanted.toTypedArray(), REQUEST_STARTUP_PERMISSIONS)
+            wanted
+        } catch (throwable: Throwable) {
+            emptyList()
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        pendingSharedText = extractSharedText(intent)
-
-        shareChannel = MethodChannel(
+        launchChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            SHARE_CHANNEL
+            LAUNCH_CHANNEL,
         ).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
-                    METHOD_GET_INITIAL_SHARED_TEXT -> {
-                        result.success(pendingSharedText)
-                        pendingSharedText = null
+                    METHOD_SET_LAUNCH_THEME -> {
+                        setLaunchTheme(
+                            when (call.argument<String>("theme")) {
+                                "dark" -> true
+                                "light" -> false
+                                else -> null
+                            }
+                        )
+                        result.success(null)
+                    }
+                    METHOD_REQUEST_STARTUP_PERMISSIONS -> {
+                        val alreadyAsked = call.argument<List<String>>("alreadyAsked").orEmpty()
+                        result.success(requestStartupPermissions(alreadyAsked.toSet()))
                     }
                     else -> result.notImplemented()
                 }
             }
         }
 
-        val handler = EngineChannelHandler(applicationContext)
+
+        // The one process-scoped engine, shared with ShareActivity, so a
+        // download started in either surface is visible to both and survives
+        // whichever window goes away first.
+        val handler = DownloadRegistry.engine(applicationContext)
         engineHandler = handler
 
         val channel = MethodChannel(
@@ -75,9 +175,7 @@ class MainActivity : FlutterActivity() {
             EngineChannelHandler.ENGINE_CHANNEL
         )
         channel.setMethodCallHandler(handler)
-
-        // Required so the handler can push download events back to Dart.
-        handler.channel = channel
+        DownloadRegistry.attach(channel)
         engineChannel = channel
 
         // --- Quick Fetch: an independent channel; the downloader contract
@@ -89,6 +187,7 @@ class MainActivity : FlutterActivity() {
         // A cold start from a quick action: remember the tap and deliver it
         // once the window is genuinely focused (see onWindowFocusChanged).
         if (isQuickFetchTap(intent)) quickFetchTapPending = true
+        readResumeRequest(intent)
 
         quickFetchChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -118,15 +217,6 @@ class MainActivity : FlutterActivity() {
             SessionsChannelHandler.CHANNEL
         ).apply {
             setMethodCallHandler(sessions)
-        }
-
-        // --- Advanced/Root Features: capability detection + explicit gate
-        // only. No privileged feature runs through this channel. ---
-        rootChannel = MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            RootChannelHandler.CHANNEL
-        ).apply {
-            setMethodCallHandler(RootChannelHandler(applicationContext))
         }
 
         // --- Download Location: Storage Access Framework folder picking
@@ -186,6 +276,13 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
 
+        // Continue, tapped on a paused or interrupted download's
+        // notification, while Fetchy was already running.
+        if (readResumeRequest(intent)) {
+            if (hasWindowFocus()) deliverResumeRequest()
+            return
+        }
+
         // Quick Fetch taps arrive here because MainActivity is singleTask.
         if (isQuickFetchTap(intent)) {
             quickFetchTapPending = true
@@ -195,14 +292,6 @@ class MainActivity : FlutterActivity() {
             return
         }
 
-        val sharedText = extractSharedText(intent) ?: return
-        val channel = shareChannel
-
-        if (channel != null) {
-            channel.invokeMethod(METHOD_ON_SHARED_TEXT, sharedText)
-        } else {
-            pendingSharedText = sharedText
-        }
     }
 
     override fun onResume() {
@@ -220,7 +309,34 @@ class MainActivity : FlutterActivity() {
     /// handed to Dart until focus is confirmed here.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) deliverQuickFetchTap()
+        if (hasFocus) {
+            deliverQuickFetchTap()
+            deliverResumeRequest()
+        }
+    }
+
+    /// Picks a Continue request out of an Intent. True when there was one.
+    private fun readResumeRequest(intent: Intent?): Boolean {
+        if (intent?.action != DownloadNotifier.ACTION_RESUME_DOWNLOAD) return false
+        val id = intent.getStringExtra(DownloadNotifier.EXTRA_DOWNLOAD_ID)?.trim()
+        if (id.isNullOrEmpty()) return false
+        pendingResumeDownloadId = id
+        return true
+    }
+
+    /// Hands the request to Dart, which continues the download through the
+    /// existing resume path — same job id, same workspace, saved request.
+    ///
+    /// Nothing is resumed natively: the request that makes a resume possible
+    /// is the app's own record, so this only ever asks. If Dart is not
+    /// listening yet the id stays pending and the next focus change delivers
+    /// it; if the job cannot be resumed, Dart says so in the UI exactly as it
+    /// does for the button on the card.
+    private fun deliverResumeRequest() {
+        val id = pendingResumeDownloadId ?: return
+        val channel = engineChannel ?: return
+        pendingResumeDownloadId = null
+        channel.invokeMethod(EngineChannelHandler.METHOD_ON_RESUME_REQUEST, id)
     }
 
     private fun deliverQuickFetchTap() {
@@ -231,11 +347,13 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        shareChannel?.setMethodCallHandler(null)
-        shareChannel = null
+        launchChannel?.setMethodCallHandler(null)
+        launchChannel = null
+
+        // Detach only — never stop a running download because a window died.
+        engineChannel?.let { DownloadRegistry.detach(it) }
         engineChannel?.setMethodCallHandler(null)
         engineChannel = null
-        engineHandler?.dispose()
         engineHandler = null
 
         quickFetchChannel?.setMethodCallHandler(null)
@@ -253,9 +371,6 @@ class MainActivity : FlutterActivity() {
         sessionsChannel = null
         sessionsHandler?.activity = null
         sessionsHandler = null
-
-        rootChannel?.setMethodCallHandler(null)
-        rootChannel = null
 
         storageChannel?.setMethodCallHandler(null)
         storageChannel = null
@@ -285,53 +400,8 @@ class MainActivity : FlutterActivity() {
         super.onDestroy()
     }
 
-    /// Pulls a shareable link out of an ACTION_SEND intent.
-    ///
-    /// Two guards against handling the same share twice: EXTRA_TEXT is
-    /// removed from the live Intent (so a resume that re-reads getIntent()
-    /// finds nothing), and the intent's identity is remembered (so a process
-    /// death that re-delivers the original intent with its extras intact is
-    /// still only acted on once).
-    private fun extractSharedText(intent: Intent?): String? {
-        if (intent == null) return null
-        if (intent.action != Intent.ACTION_SEND) return null
-        // The manifest filter is text/plain — the convention for sharing a
-        // link — but any text subtype is accepted here if the system routes
-        // one to us.
-        if (intent.type?.startsWith("text/") != true) return null
 
-        val identity = shareIntentIdentity(intent)
-        if (identity != null && identity == lastHandledShareIdentity) return null
 
-        val raw = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
-        intent.removeExtra(Intent.EXTRA_TEXT)
-
-        if (raw.isNullOrEmpty()) return null
-        lastHandledShareIdentity = identity
-
-        return extractFirstUrl(raw)
-    }
-
-    /// Shares routinely arrive as a sentence with the link embedded
-    /// ("Check this out https://youtu.be/x"), so the URL is lifted out
-    /// instead of handing the whole caption to the extractor. Text with no
-    /// http(s) URL at all is passed through unchanged, so a bare link
-    /// without a scheme still reaches the normal input validation.
-    private fun extractFirstUrl(text: String): String {
-        val match = URL_PATTERN.find(text) ?: return text
-        return match.value.trimEnd('.', ',', ')', ']', '"', '\'')
-    }
-
-    /// A cheap stable identity for one share. Deliberately not the text
-    /// itself: sharing the same link twice on purpose must still work.
-    private fun shareIntentIdentity(intent: Intent): String? {
-        val timestamp = intent.getLongExtra(EXTRA_SHARE_RECEIVED_AT, -1L)
-        if (timestamp > 0L) return "ts:$timestamp"
-
-        val stamped = SystemClock.elapsedRealtime()
-        intent.putExtra(EXTRA_SHARE_RECEIVED_AT, stamped)
-        return "ts:$stamped"
-    }
 
     /// A quick-action tap carries no URL by design — only the fact that the
     /// user asked Fetchy to look at the clipboard.
@@ -339,15 +409,15 @@ class MainActivity : FlutterActivity() {
         intent != null && intent.action == QuickFetchContract.ACTION_OPEN
 
     companion object {
-        private const val SHARE_CHANNEL = "app.fetchy/share"
-        private const val METHOD_GET_INITIAL_SHARED_TEXT = "getInitialSharedText"
-        private const val METHOD_ON_SHARED_TEXT = "onSharedText"
+        private const val LAUNCH_CHANNEL = "app.fetchy/launch"
+        private const val METHOD_SET_LAUNCH_THEME = "setLaunchTheme"
+        private const val METHOD_REQUEST_STARTUP_PERMISSIONS = "requestStartupPermissions"
 
-        /// Stamped onto a share intent the first time it is seen, so the same
-        /// intent object can be recognized if it comes back.
-        private const val EXTRA_SHARE_RECEIVED_AT = "com.example.fetchy.SHARE_RECEIVED_AT"
+        /// Distinct from every other request code in the app (Quick Fetch
+        /// uses 4301), so no handler mistakes this result for its own.
+        private const val REQUEST_STARTUP_PERMISSIONS = 4310
 
-        /// Finds the first http(s) URL inside shared text.
-        private val URL_PATTERN = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+        private const val SPLASH_EXIT_MS = 220L
+        private const val SPLASH_EXIT_SCALE = 1.06f
     }
 }

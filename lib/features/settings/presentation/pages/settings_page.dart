@@ -16,18 +16,12 @@ import '../../../../core/update/update_service.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../diagnostics/presentation/pages/diagnostics_page.dart';
 import '../../../history/history_service.dart';
-import '../../../quick_fetch/presentation/pages/quick_fetch_settings_page.dart';
-import '../../../quick_fetch/quick_fetch_availability.dart';
-import '../../../quick_fetch/presentation/widgets/quick_fetch_enable_toggle.dart';
-import '../../../quick_fetch/quick_fetch_models.dart';
-import '../../../quick_fetch/quick_fetch_service.dart';
-import '../../../root/presentation/pages/root_features_page.dart';
 import '../../../sessions/presentation/pages/connected_accounts_page.dart';
 import '../widgets/engine_info_tile.dart';
 import 'download_location_page.dart';
 import 'updates_page.dart';
 
-/// Modern Settings: Appearance, Downloads (incl. Quick Fetch), History, and About.
+/// Modern Settings: Appearance, Downloads, History, and About.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
@@ -47,10 +41,8 @@ class _SettingsPageState extends State<SettingsPage> {
   final HistoryService _history = HistoryService.instance;
   final StorageSettingsService _storageSettings = StorageSettingsService.instance;
 
-  QuickFetchCapabilities _quickFetchCapabilities =
-      QuickFetchCapabilities.unavailable;
-  bool _quickFetchBusy = false;
   bool _historyEnabled = true;
+  bool _clipboardDetectionEnabled = true;
   StorageSettings _downloadLocation = StorageSettings.defaults;
   bool _loaded = false;
 
@@ -69,41 +61,21 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _loadPreferences() async {
-    final QuickFetchCapabilities quickFetch = await QuickFetchService.instance
-        .capabilities();
     final bool historyEnabled = await _settings.loadHistoryEnabled();
+    final bool clipboardDetection = await _settings.loadClipboardDetectionEnabled();
     final StorageSettings downloadLocation = await _storageSettings.load();
     final InstalledAppVersion? installed = await UpdateService.instance
         .installedVersion();
 
     if (!mounted) return;
     setState(() {
-      _quickFetchCapabilities = quickFetch;
       _historyEnabled = historyEnabled;
+      _clipboardDetectionEnabled = clipboardDetection;
       _downloadLocation = downloadLocation;
       _appVersion = installed?.versionName ?? '—';
       _updateAvailable =
           UpdateService.instance.latestOutcome.value is UpdateAvailable;
       _loaded = true;
-    });
-  }
-
-  /// The single Quick Fetch enable/disable flow — shared with the full
-  /// Quick Fetch screen so this master switch can never disagree with it.
-  Future<void> _setQuickFetchEnabled(bool enabled) async {
-    if (_quickFetchBusy) return;
-    setState(() => _quickFetchBusy = true);
-
-    final QuickFetchCapabilities result = await setQuickFetchEnabled(
-      context,
-      enabled: enabled,
-      capabilities: _quickFetchCapabilities,
-    );
-
-    if (!mounted) return;
-    setState(() {
-      _quickFetchCapabilities = result;
-      _quickFetchBusy = false;
     });
   }
 
@@ -144,8 +116,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: AppSpacing.xxl),
                 _buildHistorySection(),
                 const SizedBox(height: AppSpacing.xxl),
-                _buildAdvancedSection(),
-                const SizedBox(height: AppSpacing.xxl),
                 _buildDiagnosticsSection(),
                 const SizedBox(height: AppSpacing.xxl),
                 _buildAboutSection(),
@@ -156,9 +126,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// Appearance and Language, both on the same selector control.
   ///
-  /// The two are the app's only "pick one of three" settings, and they now
-  /// share one modern segmented track rather than each drawing its own
-  /// outlined row of rectangles. Both live inside a single card so they
+  /// Each is a straight two-way choice — Light or Dark, English or
+  /// Arabic — on the same segmented track. Both live inside a single card so they
   /// read as one group of preferences about how the app presents itself.
   Widget _buildAppearanceSection() {
     final AppLocalizations strings = AppLocalizations.of(context);
@@ -188,11 +157,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     onChanged: widget.themeController.setMode,
                     segments: <FetchySegment<AppThemeMode>>[
                       FetchySegment<AppThemeMode>(
-                        value: AppThemeMode.system,
-                        label: strings.themeSystem,
-                        icon: Icons.brightness_auto_rounded,
-                      ),
-                      FetchySegment<AppThemeMode>(
                         value: AppThemeMode.light,
                         label: strings.themeLight,
                         icon: Icons.light_mode_rounded,
@@ -211,11 +175,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     selected: currentLanguage,
                     onChanged: widget.localeController.setMode,
                     segments: <FetchySegment<AppLanguageMode>>[
-                      FetchySegment<AppLanguageMode>(
-                        value: AppLanguageMode.system,
-                        label: strings.themeSystem,
-                        icon: Icons.translate_rounded,
-                      ),
                       // Language autonyms are shown in their own language,
                       // not translated — the same convention every OS
                       // language picker uses.
@@ -238,23 +197,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  /// Opens the Quick Fetch screen, then re-reads capabilities on return so
-  /// the master switch here matches whatever the user actually left it set
-  /// to (action style, permissions, and the enabled state alike).
-  Future<void> _openQuickFetchSettings() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) => const QuickFetchSettingsPage(),
-      ),
-    );
-
-    final QuickFetchCapabilities capabilities = await QuickFetchService
-        .instance
-        .capabilities();
-    if (!mounted) return;
-    setState(() => _quickFetchCapabilities = capabilities);
-  }
-
   Widget _buildDownloadsSection() {
     final AppLocalizations strings = AppLocalizations.of(context);
 
@@ -272,36 +214,25 @@ class _SettingsPageState extends State<SettingsPage> {
           showChevron: true,
           onTap: _openDownloadLocationSettings,
         ),
-        // Quick Fetch has permissions, an action style, and background
-        // behaviour to explain, so it gets its own screen rather than a bare
-        // switch the user cannot reason about.
-        //
-        // While the feature is held back (see QuickFetchAvailability) the
-        // row stays visible so users know it is coming, but carries no
-        // switch — there is nothing to turn on yet.
+        // Filling the link field from a copied link. On by default; it needs
+        // no permission, so this is purely a preference.
         FetchyListRow(
-          leading: const FetchyLeadingIcon(
-            icon: Icons.bolt_rounded,
-            emphasis: true,
+          leading: const FetchyLeadingIcon(icon: Icons.content_paste_search_rounded),
+          title: strings.clipboardDetectionTitle,
+          subtitle: strings.clipboardDetectionSubtitle,
+          trailing: Switch(
+            value: _clipboardDetectionEnabled,
+            onChanged: _setClipboardDetection,
           ),
-          title: strings.quickFetchTitle,
-          subtitle: QuickFetchAvailability.isAvailable
-              ? strings.quickFetchMasterDescription
-              : strings.quickFetchComingSoonSubtitle,
-          trailing: QuickFetchAvailability.isAvailable
-              ? Switch(
-                  value: _quickFetchCapabilities.enabled,
-                  onChanged:
-                      (_quickFetchCapabilities.available && !_quickFetchBusy)
-                      ? _setQuickFetchEnabled
-                      : null,
-                )
-              : FetchyTag(label: strings.quickFetchComingSoonTag),
-          showChevron: !QuickFetchAvailability.isAvailable,
-          onTap: _openQuickFetchSettings,
+          onTap: () => _setClipboardDetection(!_clipboardDetectionEnabled),
         ),
       ],
     );
+  }
+
+  Future<void> _setClipboardDetection(bool enabled) async {
+    setState(() => _clipboardDetectionEnabled = enabled);
+    await _settings.saveClipboardDetectionEnabled(enabled);
   }
 
   Widget _buildAccountsSection() {
@@ -319,29 +250,6 @@ class _SettingsPageState extends State<SettingsPage> {
             Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (BuildContext context) => const ConnectedAccountsPage(),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAdvancedSection() {
-    final AppLocalizations strings = AppLocalizations.of(context);
-
-    return FetchyGroup(
-      title: strings.sectionAdvanced,
-      children: <Widget>[
-        FetchyListRow(
-          leading: const FetchyLeadingIcon(icon: Icons.terminal_rounded),
-          title: strings.rootFeaturesTitle,
-          subtitle: strings.rootFeaturesComingSoon,
-          showChevron: true,
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (BuildContext context) => const RootFeaturesPage(),
               ),
             );
           },

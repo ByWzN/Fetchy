@@ -16,14 +16,27 @@ import 'package:fetchy/features/media/media_info.dart';
 /// all the way down, and must stay absent when there is no playlist.
 class _RecordingEngine implements DownloaderEngine {
   int? lastPlaylistIndex;
+  String? lastTitle;
   bool startDownloadCalled = false;
+  bool lastResume = false;
+  String? lastExtractionToken;
+  String? lastFormatId;
+  String? lastUrl;
+  Map<String, Object?>? lastDownloadOptions;
+  Map<String, Object?>? lastStorage;
+  int extractCalls = 0;
 
   @override
   Stream<DownloadEvent> get downloadEvents =>
       const Stream<DownloadEvent>.empty();
 
   @override
+  Future<void> cancelExtraction(String url) async {}
+
+  @override
   Future<MediaInfo> extract(String url, {String? timingRunId}) async {
+    // Counted so a test can prove starting a download never extracts.
+    extractCalls += 1;
     throw UnimplementedError();
   }
 
@@ -36,13 +49,63 @@ class _RecordingEngine implements DownloaderEngine {
     Map<String, Object?>? storage,
     Map<String, Object?>? downloadOptions,
     int? playlistIndex,
+    String? title,
+    bool resume = false,
+    String? extractionToken,
+    String? selectionKey,
   }) async {
     startDownloadCalled = true;
     lastPlaylistIndex = playlistIndex;
+    lastTitle = title;
+    lastResume = resume;
+    lastExtractionToken = extractionToken;
+    lastFormatId = formatId;
+    lastUrl = url;
+    lastDownloadOptions = downloadOptions;
+    lastStorage = storage;
   }
+
+  // Lifecycle surface this test does not exercise: it is about the arguments
+  // a download is started with, not about what happens to it afterwards.
+  @override
+  Future<Set<String>> activeDownloadIds() async => const <String>{};
+
+  @override
+  Future<void> discardDownload(String downloadId) async {}
+
+  @override
+  Future<void> reportInterrupted({
+    required String downloadId,
+    String? title,
+    required bool resumable,
+  }) async {}
+
+  @override
+  Future<List<DownloadEvent>> takeDownloadOutcomes(
+    List<String> downloadIds,
+  ) async => const <DownloadEvent>[];
 
   @override
   Future<bool> cancelDownload(String downloadId) async => true;
+
+  @override
+  Future<({String? owner, String? displaced})> claimSelection({
+    required String selectionKey,
+    required String downloadId,
+    bool confirmed = false,
+  }) async => (owner: null, displaced: null);
+
+  @override
+  Future<void> releaseSelection(String downloadId) async {}
+
+  @override
+  Future<bool> pauseDownload(String downloadId) async => true;
+
+  @override
+  Stream<String> get resumeRequests => const Stream<String>.empty();
+
+  @override
+  Future<int> pruneOrphanWorkspaces(List<String> knownJobIds) async => 0;
 }
 
 FormatCandidate _combinedCandidate() {
@@ -145,6 +208,21 @@ void main() {
       final Map<Object?, Object?> arguments =
           calls.single.arguments as Map<Object?, Object?>;
       expect(arguments['playlistIndex'], 4);
+    });
+
+    test('carries the display title used by the download notification', () async {
+      await PlatformDownloaderEngine.instance.startDownload(
+        downloadId: 'dl_5',
+        url: 'https://youtube.com/watch?v=abc',
+        formatId: '22',
+        title: 'A video the user chose',
+      );
+
+      final Map<Object?, Object?> arguments =
+          calls.single.arguments as Map<Object?, Object?>;
+      expect(arguments['title'], 'A video the user chose');
+      // The notification must never be fed the source URL.
+      expect(arguments['title'], isNot(contains('http')));
     });
 
     test('sends a null playlistIndex for a single-video download', () async {

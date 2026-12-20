@@ -126,6 +126,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fetching => 'جارٍ جلب معلومات الوسائط...';
 
   @override
+  String get fetched => 'تم الجلب';
+
+  @override
   String get fetchFailed => 'تعذّر جلب هذا الرابط';
 
   @override
@@ -184,7 +187,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get downloadOptionsSaved => 'تم حفظ خياراتك.';
 
   @override
-  String get homeTagline => 'الصق أي رابط وسيجلب لك Fetchy الوسائط.';
+  String get homeSlogan => 'هات الرابط، ونجيب لك المقطع.';
 
   @override
   String get downloadStarting => 'جارٍ بدء التنزيل...';
@@ -274,11 +277,56 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String downloadsActiveTitle(int count) {
+    return 'جارٍ تنزيل $count';
+  }
+
+  @override
+  String get downloadsInterruptedTitle => 'التنزيلات';
+
+  @override
+  String get downloadInterrupted => 'تم قطع التنزيل';
+
+  @override
+  String get downloadStartOver => 'البدء من جديد';
+
+  @override
+  String get downloadDismiss => 'تجاهل';
+
+  @override
+  String get downloadAlreadyRunning => 'جارٍ تنزيل هذا بالفعل.';
+
+  @override
+  String get downloadPause => 'إيقاف مؤقت';
+
+  @override
+  String get downloadPaused => 'موقوف مؤقتًا';
+
+  @override
+  String get downloadContinue => 'متابعة';
+
+  @override
+  String get downloadResuming => 'جارٍ الاستئناف…';
+
+  @override
+  String get downloadResumeFailed => 'تعذّر استئناف هذا التنزيل.';
+
+  @override
+  String get downloadDownloading => 'جارٍ التنزيل';
+
+  @override
+  String get downloadQueued => 'في الانتظار';
+
+  @override
+  String get downloadOptionsLockedWhileDownloading =>
+      'هناك تنزيل قيد التشغيل بالفعل. ألغِه لتغيير هذه الخيارات.';
+
+  @override
   String get downloadOptionsTitle => 'خيارات التنزيل';
 
   @override
   String get downloadOptionsAudioSubtitle =>
-      'يمكنك تعديل عنوان الأغنية والفنان والألبوم لهذا التنزيل، إن أردت.';
+      'يمكنك تعديل عنوان الأغنية والفنان والألبوم.';
 
   @override
   String get downloadOptionsVideoSubtitle =>
@@ -366,6 +414,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get qualityPickerLabel => 'الجودة';
 
   @override
+  String get videoCodecLabel => 'ترميز الفيديو';
+
+  @override
+  String get dynamicRangeLabel => 'النطاق الديناميكي';
+
+  @override
   String get subtitlesLabel => 'الترجمة';
 
   @override
@@ -435,6 +489,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get engineBundledInfo => 'yt-dlp (مضمّن) عبر youtubedl-android';
+
+  @override
+  String get engineUpdateDeferredForDownloads =>
+      'توجد تنزيلات قيد التقدم. أوقفها مؤقتًا أو انتظر انتهاءها، ثم تحقّق مجددًا.';
+
+  @override
+  String get sessionsStoreResetNotice =>
+      'تعذّرت قراءة تسجيلات الدخول المحفوظة على هذا الجهاز فتم مسحها. أعد ربط أي حساب تستخدمه.';
+
+  @override
+  String get sessionsStoreUnavailableNotice =>
+      'تعذّرت قراءة تسجيلات الدخول المحفوظة حاليًا. التنزيلات التي لا تحتاج إلى حساب ما زالت تعمل. حاول لاحقًا أو أعد الربط.';
 
   @override
   String get engineCheckForUpdates => 'التحقق من التحديثات';
@@ -703,6 +769,28 @@ class AppLocalizationsAr extends AppLocalizations {
       'كل شيء آخر يعمل كالمعتاد: الصق رابطًا في الشاشة الرئيسية، أو شارك رابطًا إلى Fetchy من أي تطبيق.';
 
   @override
+  String get incomingNoLinkFound => 'لم يتم العثور على رابط.';
+
+  @override
+  String get incomingUnsupportedLink => 'هذا الرابط غير مدعوم في Fetchy بعد.';
+
+  @override
+  String get incomingPreparingMedia => 'جارٍ تجهيز الوسائط…';
+
+  @override
+  String get clipboardBannerTitle => 'أُضيف رابط من الحافظة';
+
+  @override
+  String get clipboardBannerBody =>
+      'وجد Fetchy رابطًا نسخته ووضعه في الحقل أدناه.';
+
+  @override
+  String get shareSheetTitle => 'Fetchy';
+
+  @override
+  String get shareClose => 'إغلاق';
+
+  @override
   String get watchedDomainsEditTitle => 'تعديل المواقع المراقبة';
 
   @override
@@ -749,9 +837,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get themeLabel => 'السمة';
 
   @override
-  String get themeSystem => 'النظام';
-
-  @override
   String get themeLight => 'فاتح';
 
   @override
@@ -774,10 +859,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get connectedAccountsSubtitle =>
-      'اختياري: اربط جلسة منصة للمحتوى الذي يتطلب حسابًا.';
+      'تسجيل دخول اختياري للمحتوى الذي يتطلب حسابًا.';
 
   @override
   String get sectionHistory => 'السجل';
+
+  @override
+  String get clipboardDetectionTitle => 'اكتشاف الروابط المنسوخة';
+
+  @override
+  String get clipboardDetectionSubtitle =>
+      'يضع الرابط المنسوخ في الحقل عند فتح Fetchy.';
 
   @override
   String get historySaveEnabled => 'حفظ سجل التنزيلات';
@@ -789,15 +881,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get historyClearAction => 'مسح السجل';
 
   @override
-  String get sectionAdvanced => 'متقدم';
-
-  @override
-  String get rootFeaturesTitle => 'ميزات الروت';
-
-  @override
-  String get rootFeaturesComingSoon => 'قريبًا، غير متاح بعد.';
-
-  @override
   String get sectionDiagnostics => 'التشخيص';
 
   @override
@@ -805,7 +888,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get technicalInformationSubtitle =>
-      'قيود المنصات المعروفة، ومعلومات المطوّرين، وما يجب فعله عند فشل التنزيل.';
+      'القيود المعروفة وسجل التطبيق وتفاصيل المطوّر.';
 
   @override
   String get sectionAbout => 'حول التطبيق';
@@ -827,7 +910,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get diagnosticsLimitationsBody =>
-      'قد يفشل التنزيل لعدة أسباب:\n1. يتطلب الموقع تسجيل الدخول.\n2. المحتوى مقيّد.\n3. يحظر الموقع هذا النوع من الطلبات مؤقتًا.\n4. هذا النوع من المحتوى غير مدعوم بالكامل بعد.\n\nقد يساعد تسجيل الدخول أو إضافة الكوكيز أحيانًا، لكنه لن يجعل كل فيديو قابلًا للتنزيل.';
+      'قد يفشل التنزيل لعدة أسباب:\n1. يتطلب الموقع تسجيل الدخول.\n2. المحتوى مقيّد.\n3. يحظر الموقع هذا النوع من الطلبات مؤقتًا.\n4. هذا النوع من المحتوى غير مدعوم بالكامل بعد.\n\nقد يساعد تسجيل الدخول أو إضافة الكوكيز أحيانًا، لكنه لن يجعل كل فيديو قابلًا للتنزيل.\n\nقد يجعل ربط حساب الجلب أبطأ في بعض المواقع، ومنها يوتيوب. إذا كان الجلب بطيئًا ولا تحتاج الحساب لهذا الفيديو، فقد تساعد إزالته من الحسابات المرتبطة.';
 
   @override
   String get diagnosticsDeveloperInfoTitle => 'معلومات المطوّرين';
@@ -961,6 +1044,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorTitleUnknown => 'حدث خطأ ما';
 
   @override
+  String get errorTitleCollectionLink => 'هذه قناة أو قائمة تشغيل';
+
+  @override
+  String get errorTitleTimedOut => 'استغرق الأمر وقتًا طويلًا';
+
+  @override
   String get errorReasonAuthRequired1 => 'قد يتطلب هذا المحتوى تسجيل الدخول.';
 
   @override
@@ -1065,6 +1154,22 @@ class AppLocalizationsAr extends AppLocalizations {
       'قد يساعد تسجيل الدخول أو إضافة الكوكيز، لكن ليس دائمًا.';
 
   @override
+  String get errorReasonCollectionLink1 =>
+      'روابط القنوات والملفات الشخصية وقوائم التشغيل تشير إلى عدة فيديوهات في آن واحد.';
+
+  @override
+  String get errorReasonCollectionLink2 =>
+      'يُنزّل Fetchy فيديو أو منشورًا واحدًا في كل مرة.';
+
+  @override
+  String get errorReasonTimedOut1 => 'قد يكون اتصالك بطيئًا أو غير مستقر.';
+
+  @override
+  String errorReasonTimedOut2(String subject) {
+    return 'قد يكون $subject بطيئًا في الاستجابة حاليًا.';
+  }
+
+  @override
   String get errorLimitationAuthRequired =>
       'يتطلب المستخرج جلسة موثّقة لهذا المحتوى، ولا توجد جلسة مرفقة.';
 
@@ -1102,6 +1207,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorLimitationUnknown => 'لم يتطابق نص الفشل مع أي فئة معروفة.';
+
+  @override
+  String get errorLimitationCollectionLink =>
+      'يشير الرابط إلى قائمة صفحات أخرى (قناة أو ملف شخصي أو قائمة تشغيل) وليس إلى وسائط.';
+
+  @override
+  String get errorLimitationTimedOut =>
+      'تجاوز الاستخراج حد Fetchy البالغ 90 ثانية، فأُوقفت عملية yt-dlp.';
 
   @override
   String get errorMessageAuthRequiredGeneric =>
@@ -1162,6 +1275,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorMessageUnknownGeneric => 'حدث خطأ ما أثناء جلب هذه الوسائط.';
 
   @override
+  String get errorMessageCollectionLink =>
+      'هذا الرابط يفتح قناة أو قائمة تشغيل. افتح الفيديو الذي تريده وشارك رابطه بدلًا من ذلك.';
+
+  @override
+  String get errorMessageTimedOut =>
+      'استغرق الأمر وقتًا طويلًا فأوقفه Fetchy. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
   String get errorSubjectFallback => 'المنصة';
 
   @override
@@ -1181,7 +1302,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sessionsPrivacyNotice =>
-      'يعمل Fetchy بلا اتصال أولًا. تُحفظ جلساتك محليًا على هذا الجهاز. لا يرفع Fetchy جلساتك إلى أي خادم خاص به.\n\nقد تساعد الجلسة المتصلة في الوصول إلى المحتوى الذي يتطلب حسابًا، لكنها لا تتجاوز كل قيود المنصة.';
+      'يعمل Fetchy بلا اتصال أولًا. تُحفظ جلساتك محليًا على هذا الجهاز. لا يرفع Fetchy جلساتك إلى أي خادم خاص به.\n\nقد تساعد الجلسة المتصلة في الوصول إلى المحتوى الذي يتطلب حسابًا، لكنها لا تتجاوز كل قيود المنصة.\n\nقد يجعل الحساب المربوط الجلب أبطأ أيضًا. في يوتيوب مثلًا، يحتاج الجلب بحسابك إلى اجتياز تحقق إضافي على جهازك أولًا، وقد يضيف ذلك عدة ثوانٍ.';
 
   @override
   String get sessionsPlatformsSection => 'المنصات';
@@ -1234,10 +1355,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sessionsPasteCookiesHelp =>
-      'الصق محتوى ملف تصدير cookies.txt بصيغة Netscape، وهو نفس الصيغة التي تنتجها إضافات تصدير الكوكيز من المتصفح.';
+      'الصق ملف تصدير cookies.txt (بصيغة Netscape)، وهو ما تنتجه إضافات تصدير الكوكيز من المتصفح: كوكي واحد في كل سطر، و7 حقول تفصل بينها مسافات أو Tab.';
 
   @override
-  String get sessionsCookieFileHint => '# Netscape HTTP Cookie File\n...';
+  String get sessionsCookieFileHint =>
+      '# Netscape HTTP Cookie File\n.example.com  TRUE  /  TRUE  1924992000  name  value';
 
   @override
   String sessionsSessionConnectedMessage(String platform) {
@@ -1335,7 +1457,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sessionsOpenInBrowserSubtitle =>
-      'يفتح X في متصفحك المعتاد، للراحة فقط. هذا لا يستورد جلسة إلى Fetchy. استخدم استيراد cookies.txt أعلاه لذلك.';
+      'يفتح X في متصفحك فقط. لاستخدام حسابك في Fetchy، استورد cookies.txt أعلاه.';
 
   @override
   String get sessionsSignInBrowserTitle => 'تسجيل الدخول عبر المتصفح';
@@ -1359,14 +1481,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get sessionsImportCookiesFileSubtitle =>
       'للمستخدمين المتقدمين: استورد ملف تصدير cookies.txt.';
-
-  @override
-  String get sessionsRootAssistedTitle => 'استيراد جلسة/متصفح بمساعدة الروت';
-
-  @override
-  String sessionsRootAssistedSubtitle(String platform) {
-    return 'لا يفك Fetchy تشفير قواعد بيانات Chrome أو المتصفحات الأخرى مباشرة. يتطلب ذلك أدوات متخصصة خاصة بكل جهاز لا يمكن لـFetchy أتمتتها بأمان. إذا استخدمت أداة روت لاستخراج ملف كوكيز لـ$platform، حوّله إلى صيغة cookies.txt وأدخله عبر \'استيراد الكوكيز / ملف الجلسة\' أعلاه، فالنتيجة واحدة في الحالتين.';
-  }
 
   @override
   String get sessionsTestConnectionTileTitle => 'اختبار الاتصال';
@@ -1685,79 +1799,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get historyLinkCopied => 'تم نسخ الرابط.';
 
   @override
-  String get rootFeaturesPageTitle => 'متقدم / ميزات الروت';
-
-  @override
-  String get rootFeaturesComingSoonTag => 'قريبًا';
-
-  @override
-  String get rootFeaturesDescription =>
-      'ميزات الروت مخطَّط لها في إصدار مستقبلي. لا يتحقق هذا الإصدار من الروت، ولا يطلبه، ولا ينفّذ أي أمر روت. يعمل Fetchy كتطبيق عادي بدون روت.';
-
-  @override
-  String get rootFeaturesSectionTitle => 'ميزات الروت';
-
-  @override
-  String get rootFeaturesBrowserImportTitle => 'أداة استيراد جلسة المتصفح';
-
-  @override
-  String get rootFeaturesBrowserImportReason =>
-      'هذا مقصود، وليس فجوة سيتم سدّها لاحقًا. تحفظ إصدارات Chrome/Chromium الحديثة الكوكيز في قاعدة بيانات مشفّرة مرتبطة بـAndroid Keystore. فك تشفيرها ليس أمرًا يمكن لـFetchy فعله بأمان أو موثوقية بمفرده، حتى مع صلاحية الروت، والخطأ فيه قد يعرّض بيانات متصفح حقيقي للتلف.';
-
-  @override
-  String get rootFeaturesDiagnosticsTitle => 'تشخيص متقدم';
-
-  @override
-  String get rootFeaturesDiagnosticsReason =>
-      'غير منفَّذ. لم يُحدَّد بعد أي بيانات تشخيصية محددة.';
-
-  @override
-  String get rootFeaturesFileAccessTitle =>
-      'تحسينات اختيارية للوصول إلى الملفات';
-
-  @override
-  String get rootFeaturesFileAccessReason =>
-      'غير منفَّذ. الوصول العادي لتخزين أندرويد (SAF/MediaStore) يغطي بالفعل احتياجات Fetchy، لذا لا شيء يتطلب هذا حاليًا.';
-
-  @override
-  String get rootFeaturesSessionImportTitle => 'استيراد جلسة بمساعدة الروت';
-
-  @override
-  String get rootFeaturesSessionImportReason =>
-      'يعيد استخدام نفس استيراد cookies.txt المتقدم المتاح بالفعل في الحسابات المتصلة. استخرج ملف كوكيز بأداة روت خارجية، حوّله إلى صيغة cookies.txt، واستورده هناك. لا يُخطَّط لاستخراج مخصص داخل التطبيق.';
-
-  @override
-  String rootFeaturesNotBuiltYet(String reason) {
-    return 'لم يُبنَ بعد. $reason';
-  }
-
-  @override
-  String get rootFeaturesAccessDescription =>
-      'يمنح الوصول بصلاحية الروت تطبيق Fetchy وصولًا موسّعًا للملفات على هذا الجهاز.\n\nفعّل هذا فقط إذا كنت تفهم هذه الميزة وتثق بها. سيستخدم Fetchy الروت فقط للعملية المتقدمة المحددة.';
-
-  @override
-  String get rootFeaturesEnableButton => 'تفعيل ميزات الروت';
-
-  @override
-  String get rootFeaturesEnableConfirmTitle => 'تفعيل ميزات الروت؟';
-
-  @override
-  String get rootFeaturesBypassNotice =>
-      'قد يوفر الوصول بصلاحية الروت وصولًا محليًا إضافيًا، لكنه لا يضمن تجاوز حماية المنصة من الروبوتات، أو متطلبات المصادقة، أو إدارة الحقوق الرقمية (DRM)، أو القيود من جهة الخادم.';
-
-  @override
-  String get rootStatusAvailable => 'الروت: متاح';
-
-  @override
-  String get rootStatusUnavailable => 'الروت: غير متاح على هذا الجهاز';
-
-  @override
-  String get rootStatusDenied => 'الروت: تم رفض الوصول';
-
-  @override
-  String get rootStatusUnknown => 'الروت: لم يتم التحقق بعد';
-
-  @override
   String get updatesTitle => 'التحديثات';
 
   @override
@@ -1922,4 +1963,152 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get updatesPrivacyNote =>
       'التحقق من التحديثات يتصل بـ GitHub فقط. لا يتم إرسال أي حساب أو جلسة أو حافظة أو سجل تنزيلات.';
+
+  @override
+  String get appLogTitle => 'سجل التطبيق';
+
+  @override
+  String get appLogSubtitle =>
+      'الأخطاء والأحداث التي سجّلها Fetchy مع تفاصيلها';
+
+  @override
+  String appLogCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count إدخال',
+      many: '$count إدخالًا',
+      few: '$count إدخالات',
+      two: 'إدخالان',
+      one: 'إدخال واحد',
+      zero: 'لا يوجد شيء مسجّل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appLogFilterAll => 'الكل';
+
+  @override
+  String get appLogFilterErrors => 'الأخطاء';
+
+  @override
+  String get appLogFilterWarnings => 'التحذيرات';
+
+  @override
+  String get appLogFilterEvents => 'الأحداث';
+
+  @override
+  String get appLogEmptyTitle => 'لا يوجد شيء بعد';
+
+  @override
+  String get appLogEmptyBody => 'ستظهر هنا الأخطاء والأحداث عند حدوثها.';
+
+  @override
+  String get appLogCopy => 'نسخ السجل';
+
+  @override
+  String get appLogCopied => 'تم نسخ السجل';
+
+  @override
+  String get appLogShare => 'مشاركة السجل';
+
+  @override
+  String get appLogClear => 'مسح السجل';
+
+  @override
+  String get appLogClearTitle => 'مسح السجل؟';
+
+  @override
+  String get appLogClearBody =>
+      'سيتم حذف كل الإدخالات. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get appLogCopyEntry => 'نسخ الإدخال';
+
+  @override
+  String get appLogEntryCopied => 'تم نسخ الإدخال';
+
+  @override
+  String get appLogPrivacy =>
+      'يبقى السجل على هذا الجهاز. تُختصر الروابط، ولا تُسجَّل ملفات تعريف الارتباط أو الرموز أو كلمات المرور أبدًا.';
+
+  @override
+  String get appLogSourceFetch => 'الجلب';
+
+  @override
+  String get appLogSourceDownload => 'التنزيل';
+
+  @override
+  String get appLogSourceEngine => 'المحرك';
+
+  @override
+  String get appLogSourceAppUpdate => 'تحديث التطبيق';
+
+  @override
+  String get appLogSourceSessions => 'الحسابات';
+
+  @override
+  String get appLogSourceApp => 'التطبيق';
+
+  @override
+  String get sessionsCookiesNotCookieText =>
+      'هذا ليس نص cookies.txt. يحتاج كل كوكي إلى سطر خاص به فيه 7 حقول: النطاق، والنطاقات الفرعية، والمسار، والأمان، وتاريخ الانتهاء، والاسم، والقيمة.';
+
+  @override
+  String sessionsCookiesNoneForSite(String site) {
+    return 'لا يوجد بين هذه الكوكيز ما يخص $site. تأكد أن الموقع يطابق نطاق الكوكيز.';
+  }
+
+  @override
+  String sessionsTestRunningTitle(String platform) {
+    return 'جارٍ اختبار $platform';
+  }
+
+  @override
+  String sessionsTestRunningStep(String platform) {
+    return 'جارٍ فتح الرابط بجلسة $platform…';
+  }
+
+  @override
+  String sessionsTestElapsed(int seconds) {
+    return '$seconds ث';
+  }
+
+  @override
+  String get sessionsTestSlowNote =>
+      'بعض المواقع تتأخر في الرد. يمكنك الانتظار أو الإلغاء.';
+
+  @override
+  String get sessionsTestCancelled => 'تم إلغاء الاختبار.';
+
+  @override
+  String get audioConvertedCaption => 'تحويل';
+
+  @override
+  String conversionNoticeTitle(String format) {
+    return '$format يحتاج وقتًا أطول قليلًا';
+  }
+
+  @override
+  String conversionNoticeBody(String format) {
+    return 'يحوّل Fetchy الصوت إلى $format على جهازك بعد اكتمال التنزيل. قد يستغرق الصوت الطويل دقيقة أو أكثر، وقد يبقى التنزيل عند 100% أثناء التحويل.';
+  }
+
+  @override
+  String get conversionNoticeDontShowAgain => 'عدم الإظهار مرة أخرى';
+
+  @override
+  String downloadConvertingTo(String format) {
+    return 'جارٍ التحويل إلى $format…';
+  }
+
+  @override
+  String get audioTrackLabel => 'نوع الصوت';
+
+  @override
+  String get audioTrackAac => 'AAC (M4A)';
+
+  @override
+  String get audioTrackOpus => 'Opus (WEBM)';
 }

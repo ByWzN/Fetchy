@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_dimens.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../app/theme/fetchy_tokens.dart';
 import '../../../../app/widgets/fetchy_buttons.dart';
 import '../../../../app/widgets/fetchy_rows.dart';
 import '../../../../app/widgets/fetchy_selectors.dart';
@@ -16,9 +20,9 @@ import '../../session_service.dart';
 import '../widgets/session_warning_dialog.dart';
 
 /// Settings → Connected Accounts/Sessions. Phase 1: a generic, local,
-/// encrypted session store with cookies.txt import (Advanced). In-app
-/// sign-in (Easy) and browser/device import (Expert) are shown as
-/// capability-detected, not implemented — see [SessionConnectCapabilities].
+/// encrypted session store with cookies.txt import (Advanced) and in-app
+/// sign-in (Easy), each shown as capability-detected — see
+/// [SessionConnectCapabilities].
 class ConnectedAccountsPage extends StatefulWidget {
   const ConnectedAccountsPage({super.key});
 
@@ -35,6 +39,7 @@ class _ConnectedAccountsPageState extends State<ConnectedAccountsPage> {
   Map<SessionPlatform, PlatformSession> _sessions =
       <SessionPlatform, PlatformSession>{};
   List<CustomCookieSite> _customSites = const <CustomCookieSite>[];
+  SessionStoreHealth _health = SessionStoreHealth.ok;
   bool _loading = true;
 
   @override
@@ -48,9 +53,13 @@ class _ConnectedAccountsPageState extends State<ConnectedAccountsPage> {
         .getCapabilities();
     final List<PlatformSession> sessions = await _service.listSessions();
     final List<CustomCookieSite> customSites = await _customCookies.listSites();
+    // Read after the lists: reading them is what opens the stores, and an
+    // import or reconnect since the last load may have changed the answer.
+    final SessionStoreHealth health = await _service.storeHealth();
 
     if (!mounted) return;
     setState(() {
+      _health = health;
       _capabilities = capabilities;
       _sessions = <SessionPlatform, PlatformSession>{
         for (final PlatformSession session in sessions)
@@ -81,6 +90,10 @@ class _ConnectedAccountsPageState extends State<ConnectedAccountsPage> {
                 AppSpacing.hero,
               ),
               children: <Widget>[
+                if (_health != SessionStoreHealth.ok) ...<Widget>[
+                  _buildStoreHealthNotice(strings),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
                 _buildPrivacyNotice(context, strings),
                 const SizedBox(height: AppSpacing.xxl),
                 SettingsSection(
@@ -217,6 +230,8 @@ class _ConnectedAccountsPageState extends State<ConnectedAccountsPage> {
     return showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when the keyboard takes the space, instead of overflowing.
+        scrollable: true,
         title: Text(strings.sessionsAddCookiesDialogTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -285,6 +300,10 @@ class _ConnectedAccountsPageState extends State<ConnectedAccountsPage> {
     final String? pasted = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // A tall text box plus the keyboard is more than a dialog's height on
+        // most phones; scrolling keeps every part of it reachable instead of
+        // overflowing at the bottom.
+        scrollable: true,
         title: Text(strings.sessionsPasteCookiesForWebsite(website)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -345,6 +364,16 @@ class _ConnectedAccountsPageState extends State<ConnectedAccountsPage> {
         SnackBar(content: Text(strings.sessionsCouldNotImportCookies)),
       );
     }
+  }
+
+  /// Why saved sign-ins are missing or unusable, and what to do about it.
+  Widget _buildStoreHealthNotice(AppLocalizations strings) {
+    return FetchyBanner(
+      message: _health == SessionStoreHealth.reset
+          ? strings.sessionsStoreResetNotice
+          : strings.sessionsStoreUnavailableNotice,
+      icon: Icons.info_outline_rounded,
+    );
   }
 
   Widget _buildPrivacyNotice(BuildContext context, AppLocalizations strings) {
@@ -563,40 +592,24 @@ class _ConnectedAccountsPageState extends State<ConnectedAccountsPage> {
     if (url == null || url.trim().isEmpty) return;
 
     if (!mounted) return;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
+    // A panel rather than a screen-blocking spinner: it says what is
+    // happening and for how long, can be cancelled at any point, and shows
+    // the result in place.
+    final bool? outcome = await showFetchySheet<bool>(
+      context,
+      builder: (BuildContext context) => _ConnectionTestSheet(
+        platform: platform,
+        url: url.trim(),
+        service: _service,
+      ),
     );
 
-    try {
-      final TestConnectionResult result = await _service.testConnection(
-        platform,
-        url.trim(),
-        strings,
-      );
-      if (!mounted) return;
-      Navigator.of(context).pop(); // close the progress dialog
-      await _load();
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (BuildContext context) => AlertDialog(
-          title: Text(strings.sessionsTestConnectionResultTitle(platform.displayName)),
-          content: Text(result.message),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(strings.commonOk),
-            ),
-          ],
-        ),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      Navigator.of(context).pop();
+    // Whatever happened, the session's recorded status may have changed.
+    await _load();
+    if (!mounted) return;
+    if (outcome == false) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.sessionsCouldNotCompleteTest)),
+        SnackBar(content: Text(strings.sessionsTestCancelled)),
       );
     }
   }
@@ -607,6 +620,8 @@ class _ConnectedAccountsPageState extends State<ConnectedAccountsPage> {
     return showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when the keyboard takes the space, instead of overflowing.
+        scrollable: true,
         title: Text(strings.sessionsTestConnectionTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -736,7 +751,6 @@ class _PlatformSessionSheet extends StatelessWidget {
         const SessionConnectCapabilities(
           easy: false,
           advanced: false,
-          expert: false,
         );
 
     return FetchySheet(
@@ -808,13 +822,6 @@ class _PlatformSessionSheet extends StatelessWidget {
               onTap: caps.advanced ? onImportCookies : null,
             ),
           ],
-          _LevelTile(
-            title: strings.sessionsRootAssistedTitle,
-            subtitle: strings.sessionsRootAssistedSubtitle(platform.displayName),
-            icon: Icons.phonelink_lock_outlined,
-            enabled: false,
-            onTap: null,
-          ),
           _LevelTile(
             title: strings.sessionsTestConnectionTileTitle,
             subtitle: session.isConnected
@@ -925,6 +932,171 @@ class _CookieSourceSheet extends StatelessWidget {
             onTap: () => Navigator.of(context).pop(_CookieSourceChoice.paste),
           ),
         ],
+      ),
+    );
+  }
+}
+
+enum _TestPhase { running, worked, failed }
+
+/// A connection test, start to finish.
+///
+/// While it runs: what is happening, how long it has taken, and — once it is
+/// taking a while — a word that some sites are slow. Cancel stops the
+/// extraction itself, not just the waiting, and so does dismissing the
+/// panel. When it finishes, the result replaces the progress in place.
+///
+/// There is no percentage: the engine reports no progress for this request,
+/// and a made-up one would be worse than an honest "working on it".
+///
+/// Pops `true` once a result has been seen, `false` when cancelled.
+class _ConnectionTestSheet extends StatefulWidget {
+  const _ConnectionTestSheet({
+    required this.platform,
+    required this.url,
+    required this.service,
+  });
+
+  final SessionPlatform platform;
+  final String url;
+  final SessionService service;
+
+  @override
+  State<_ConnectionTestSheet> createState() => _ConnectionTestSheetState();
+}
+
+class _ConnectionTestSheetState extends State<_ConnectionTestSheet> {
+  /// When the "some sites are slow" note appears.
+  static const int _slowAfterSeconds = 10;
+
+  _TestPhase _phase = _TestPhase.running;
+  String? _message;
+  int _seconds = 0;
+  Timer? _ticker;
+  bool _cancelled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _seconds++);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    // Swiped away or backed out of while still running: that is a cancel.
+    if (_phase == _TestPhase.running && !_cancelled) {
+      _cancelled = true;
+      unawaited(widget.service.cancelTestConnection(widget.url));
+    }
+    super.dispose();
+  }
+
+  Future<void> _run() async {
+    if (!mounted) return;
+    final AppLocalizations strings = AppLocalizations.of(context);
+    _TestPhase phase;
+    String message;
+    try {
+      final TestConnectionResult result = await widget.service.testConnection(
+        widget.platform,
+        widget.url,
+        strings,
+      );
+      phase = result.session.status == SessionStatus.sessionUsable
+          ? _TestPhase.worked
+          : _TestPhase.failed;
+      message = result.message;
+    } on TestConnectionCancelled {
+      return;
+    } catch (_) {
+      phase = _TestPhase.failed;
+      message = strings.sessionsCouldNotCompleteTest;
+    }
+    _ticker?.cancel();
+    if (!mounted || _cancelled) return;
+    setState(() {
+      _phase = phase;
+      _message = message;
+    });
+  }
+
+  void _cancel() {
+    if (_phase != _TestPhase.running || _cancelled) return;
+    _cancelled = true;
+    unawaited(widget.service.cancelTestConnection(widget.url));
+    Navigator.of(context).pop(false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations strings = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+    final FetchyTokens tokens = FetchyTokens.of(context);
+    final String name = widget.platform.displayName;
+    final bool running = _phase == _TestPhase.running;
+
+    final Widget body = running
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                strings.sessionsTestRunningStep(name),
+                style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              const LinearProgressIndicator(),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                strings.sessionsTestElapsed(_seconds),
+                style: AppTypography.numeric(
+                  theme.textTheme.bodySmall!.copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+              ),
+              if (_seconds >= _slowAfterSeconds) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                FetchyBanner(message: strings.sessionsTestSlowNote),
+              ],
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(
+                _phase == _TestPhase.worked
+                    ? Icons.check_circle_rounded
+                    : Icons.error_rounded,
+                color: _phase == _TestPhase.worked ? tokens.successFg : colorScheme.error,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(_message ?? '', style: theme.textTheme.bodyLarge),
+              ),
+            ],
+          );
+
+    return FetchySheet(
+      title: running
+          ? strings.sessionsTestRunningTitle(name)
+          : strings.sessionsTestConnectionResultTitle(name),
+      footer: running
+          ? FetchyTonalButton(
+              label: strings.commonCancel,
+              icon: Icons.close_rounded,
+              onPressed: _cancel,
+            )
+          : FetchyTonalButton(
+              label: strings.commonDone,
+              emphasis: true,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: body,
       ),
     );
   }

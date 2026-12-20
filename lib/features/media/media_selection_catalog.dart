@@ -86,12 +86,79 @@ class ResolutionOption {
 }
 
 /// How an audio output would be produced.
+/// One video codec that genuinely exists in the current extraction.
+///
+/// Never a fixed list: the choices are built from the formats the extractor
+/// actually returned, so a codec the media does not contain can never be
+/// offered. [family] is the identity the selection is made on
+/// ([FormatSelector.codecFamilyOf]); [label] is only what the user reads.
+class VideoCodecOption {
+  const VideoCodecOption({required this.family, required this.label});
+
+  final String family;
+  final String label;
+
+  @override
+  bool operator ==(Object other) =>
+      other is VideoCodecOption && other.family == family;
+
+  @override
+  int get hashCode => family.hashCode;
+}
+
+/// How a format's reported `dynamic_range` reads to the user.
+///
+/// Derived from the extracted metadata only — never guessed from codec,
+/// resolution or file name. Anything the extractor reports that is not plainly
+/// SDR ("HDR10", "HDR10+", "HLG", "DV", ...) is one HDR choice, because that
+/// is the distinction a user is making.
+enum DynamicRangeBucket {
+  sdr,
+  hdr;
+
+  /// Stored in [VideoDownloadOptions.dynamicRange].
+  String get wireValue => name;
+
+  String get label => this == DynamicRangeBucket.sdr ? 'SDR' : 'HDR';
+
+  static DynamicRangeBucket? fromWire(String? value) {
+    switch (value?.trim().toLowerCase()) {
+      case 'sdr':
+        return DynamicRangeBucket.sdr;
+      case 'hdr':
+        return DynamicRangeBucket.hdr;
+      default:
+        return null;
+    }
+  }
+
+  /// The bucket a format falls into, or null when the extractor reported no
+  /// dynamic range at all — in which case it contributes no choice rather
+  /// than a made-up one.
+  static DynamicRangeBucket? of(String? dynamicRange) {
+    final String value = dynamicRange?.trim().toLowerCase() ?? '';
+    if (value.isEmpty) return null;
+    return value == 'sdr' ? DynamicRangeBucket.sdr : DynamicRangeBucket.hdr;
+  }
+}
+
+/// Display names for the codec families Fetchy recognises, in the order they
+/// are offered. A family missing from the extraction is simply absent.
+const Map<String, String> _videoCodecLabels = <String, String>{
+  'avc': 'H.264 / AVC',
+  'hevc': 'HEVC / H.265',
+  'vp9': 'VP9',
+  'vp8': 'VP8',
+  'av1': 'AV1',
+};
+
 enum AudioOutputKind {
   /// The source audio stream is written as-is. No processing required.
   nativePassthrough,
 
-  /// The source audio must be transcoded to reach this output format.
-  /// Requires processing capability that Fetchy does not yet have.
+  /// The source audio is transcoded to this output format after it
+  /// downloads, by the engine's bundled FFmpeg. Offered only for the targets
+  /// [AudioProcessingCapabilities] names.
   conversion,
 }
 
@@ -100,6 +167,7 @@ class AudioOutputOption {
     required this.label,
     required this.kind,
     required this.source,
+    this.outputBitrateKbps,
   });
 
   /// Output container/codec descriptor ("M4A", "OPUS", "MP3").
@@ -110,36 +178,63 @@ class AudioOutputOption {
   /// The audio-only candidate this output would be produced from.
   final FormatCandidate source;
 
+  /// The constant bitrate a conversion encodes at. Null for passthrough,
+  /// whose bitrate is the source's own.
+  final int? outputBitrateKbps;
+
   bool get requiresProcessing => kind == AudioOutputKind.conversion;
 
   String? get sourceExtension => source.primary.extension;
   double? get sourceBitrate =>
       source.primary.audioBitrate ?? source.primary.totalBitrate;
-  MediaSize size(Duration? duration) =>
-      MediaSize.forFormat(source.primary, duration: duration);
+
+  /// The bitrate of the file this output produces.
+  double? get bitrate => outputBitrateKbps?.toDouble() ?? sourceBitrate;
+
+  /// The size of the file this output produces. A conversion's is its
+  /// bitrate over the duration — approximate, and unknown without a duration.
+  MediaSize size(Duration? duration) {
+    final int? kbps = outputBitrateKbps;
+    if (kbps == null) return MediaSize.forFormat(source.primary, duration: duration);
+    if (duration == null || duration <= Duration.zero) return const MediaSize.unknown();
+    return MediaSize.approximate(kbps * 125 * duration.inSeconds);
+  }
 
   @override
   String toString() => '$label (${kind.name}, from ${source.primary.formatId})';
 }
 
-/// What the download pipeline can currently produce beyond passthrough.
+/// What the download pipeline can produce beyond passthrough.
 ///
-/// Defaults to [none] because FFmpeg is not integrated. Conversion
-/// targets are therefore absent from the catalog entirely rather than
-/// offered and then failing.
+/// [MediaSelectionCatalog.from] defaults to [none], so a catalog offers only
+/// real source formats unless told otherwise; the preview passes [bundled].
 class AudioProcessingCapabilities {
   const AudioProcessingCapabilities({
     this.canTranscode = false,
     this.conversionTargets = const <String>{},
+    this.conversionBitrateKbps,
   });
 
   static const AudioProcessingCapabilities none = AudioProcessingCapabilities();
+
+  /// What the engine's bundled FFmpeg can make: MP3 (libmp3lame), at a
+  /// constant 192 kbps — transparent for typical sources, and a size that can
+  /// be stated before the download rather than guessed.
+  static const AudioProcessingCapabilities bundled = AudioProcessingCapabilities(
+    canTranscode: true,
+    conversionTargets: <String>{'MP3'},
+    conversionBitrateKbps: 192,
+  );
 
   final bool canTranscode;
 
   /// Uppercase output labels, e.g. {'MP3'}. Ignored when [canTranscode]
   /// is false.
   final Set<String> conversionTargets;
+
+  /// The constant bitrate conversions encode at; null leaves the engine's
+  /// default.
+  final int? conversionBitrateKbps;
 }
 
 /// The complete set of real, offerable choices for one media item,
@@ -152,10 +247,13 @@ class MediaSelectionCatalog {
     required this.resolutions,
     required this.tiers,
     required this.audioOutputs,
+    required this.videoCodecs,
+    required this.videoFormats,
     required this.advancedVideoFormats,
     required this.advancedAudioFormats,
     required this.advancedVideoEntries,
     required this.advancedVideoOnlyEntries,
+    this.audioTracks = const <AudioTrackPreference>[],
   });
 
   /// Distinct available resolutions, highest first. Level 1 renders these
@@ -169,6 +267,46 @@ class MediaSelectionCatalog {
   /// Level 2 audio-only outputs. Contains only outputs that can actually
   /// be produced given the supplied capabilities.
   final List<AudioOutputOption> audioOutputs;
+
+  /// Codecs present in this media's video formats, in display order. Empty
+  /// when the media has no video, or none of it reported a codec Fetchy
+  /// recognises — in both cases the option simply has nothing to offer.
+  final List<VideoCodecOption> videoCodecs;
+
+  /// The kinds of audio track a video can be paired with here — AAC and/or
+  /// Opus, never [AudioTrackPreference.automatic] — for the Advanced "Audio
+  /// track" option. Only kinds this media really has.
+  final List<AudioTrackPreference> audioTracks;
+
+  /// Every video-carrying format as extracted, *unconstrained*. Kept so the
+  /// choices stay the full source truth even while the ladder below is
+  /// narrowed by the current selection.
+  final List<ParsedFormat> videoFormats;
+
+  /// Dynamic ranges available, optionally narrowed to one codec family.
+  ///
+  /// Narrowing mirrors how Advanced already derives Quality from the chosen
+  /// Format: it is what stops the two options being combined into something
+  /// the media does not contain.
+  List<DynamicRangeBucket> dynamicRangesFor(String? codecFamily) {
+    final Set<DynamicRangeBucket> found = <DynamicRangeBucket>{};
+
+    for (final ParsedFormat format in videoFormats) {
+      if (codecFamily != null &&
+          FormatSelector.codecFamilyOf(format.videoCodec) != codecFamily) {
+        continue;
+      }
+      final DynamicRangeBucket? bucket = DynamicRangeBucket.of(
+        format.dynamicRange,
+      );
+      if (bucket != null) found.add(bucket);
+    }
+
+    return <DynamicRangeBucket>[
+      for (final DynamicRangeBucket bucket in DynamicRangeBucket.values)
+        if (found.contains(bucket)) bucket,
+    ];
+  }
 
   /// Level 3 raw formats, full engine metadata, unranked and unfiltered
   /// apart from excluding non-downloadable entries.
@@ -280,17 +418,46 @@ class MediaSelectionCatalog {
     return result;
   }
 
+  /// Builds the choices for one extracted media item.
+  ///
+  /// [videoCodec] and [dynamicRange] are the user's Advanced preferences. They
+  /// narrow the *pool the existing selector picks from* — nothing about how it
+  /// picks changes, and no format is invented. Null for either (the default,
+  /// "Automatic") reproduces the previous behaviour exactly.
+  ///
+  /// Deliberately narrowed only for the ordinary quality ladder. Audio outputs
+  /// are untouched, so audio-only downloads behave as before; and the Advanced
+  /// format browser keeps showing every real format, because an explicitly
+  /// chosen format is a more specific instruction than a codec preference and
+  /// must not quietly disappear from the list.
   static MediaSelectionCatalog from(
     ParsedFormatCollection formats, {
     AudioProcessingCapabilities capabilities = AudioProcessingCapabilities.none,
+    String? videoCodec,
+    DynamicRangeBucket? dynamicRange,
+    AudioTrackPreference audioTrack = AudioTrackPreference.automatic,
   }) {
-    final List<ResolutionOption> heightedResolutions = _buildResolutions(formats);
+    final List<ParsedFormat> videoFormats = <ParsedFormat>[
+      ...formats.videoAndAudio,
+      ...formats.videoOnly,
+    ];
+
+    final ParsedFormatCollection ladder = _constrainVideo(
+      formats,
+      videoCodec,
+      dynamicRange,
+    );
+
+    final List<ResolutionOption> heightedResolutions = _buildResolutions(
+      ladder,
+      audioTrack,
+    );
 
     // Only when the ordinary, height-keyed path found nothing at all. Any
     // media that reports a single usable height keeps its existing
     // behaviour untouched.
     final ResolutionOption? fallback = heightedResolutions.isEmpty
-        ? _buildUnknownQualityFallback(formats)
+        ? _buildUnknownQualityFallback(ladder)
         : null;
 
     final List<ResolutionOption> resolutions = fallback == null
@@ -305,17 +472,73 @@ class MediaSelectionCatalog {
       audioOutputs: List<AudioOutputOption>.unmodifiable(
         _buildAudioOutputs(formats, capabilities),
       ),
+      videoCodecs: List<VideoCodecOption>.unmodifiable(
+        _buildVideoCodecs(videoFormats),
+      ),
+      videoFormats: List<ParsedFormat>.unmodifiable(videoFormats),
       advancedVideoFormats: List<ParsedFormat>.unmodifiable(<ParsedFormat>[
         ...formats.videoAndAudio,
         ...formats.videoOnly,
       ]),
       advancedAudioFormats: List<ParsedFormat>.unmodifiable(formats.audioOnly),
       advancedVideoEntries: List<ResolutionOption>.unmodifiable(
-        _buildAdvancedVideoEntries(formats),
+        _buildAdvancedVideoEntries(formats, audioTrack),
       ),
       advancedVideoOnlyEntries: List<ResolutionOption>.unmodifiable(
         _buildAdvancedVideoOnlyEntries(formats),
       ),
+      audioTracks: List<AudioTrackPreference>.unmodifiable(<AudioTrackPreference>[
+        if (formats.audioOnly.any(FormatSelector.isAacAudio)) AudioTrackPreference.aac,
+        if (formats.audioOnly.any(FormatSelector.isOpusAudio)) AudioTrackPreference.opus,
+      ]),
+    );
+  }
+
+  /// The codecs actually present, in display order. A format whose codec the
+  /// engine did not report, or that Fetchy does not recognise, contributes
+  /// nothing — a user-facing codec is never invented.
+  static List<VideoCodecOption> _buildVideoCodecs(
+    List<ParsedFormat> videoFormats,
+  ) {
+    final Set<String> families = <String>{};
+    for (final ParsedFormat format in videoFormats) {
+      final String? family = FormatSelector.codecFamilyOf(format.videoCodec);
+      if (family != null) families.add(family);
+    }
+
+    return <VideoCodecOption>[
+      for (final MapEntry<String, String> entry in _videoCodecLabels.entries)
+        if (families.contains(entry.key))
+          VideoCodecOption(family: entry.key, label: entry.value),
+    ];
+  }
+
+  /// The same collection with its video formats narrowed to the user's codec
+  /// and dynamic-range preferences. Audio formats pass through untouched.
+  static ParsedFormatCollection _constrainVideo(
+    ParsedFormatCollection formats,
+    String? codecFamily,
+    DynamicRangeBucket? dynamicRange,
+  ) {
+    if (codecFamily == null && dynamicRange == null) return formats;
+
+    bool satisfies(ParsedFormat format) {
+      if (codecFamily != null &&
+          FormatSelector.codecFamilyOf(format.videoCodec) != codecFamily) {
+        return false;
+      }
+      if (dynamicRange != null &&
+          DynamicRangeBucket.of(format.dynamicRange) != dynamicRange) {
+        return false;
+      }
+      return true;
+    }
+
+    return ParsedFormatCollection(
+      videoAndAudio: formats.videoAndAudio.where(satisfies).toList(growable: false),
+      videoOnly: formats.videoOnly.where(satisfies).toList(growable: false),
+      audioOnly: formats.audioOnly,
+      nonDownloadable: formats.nonDownloadable,
     );
   }
 
@@ -330,10 +553,8 @@ class MediaSelectionCatalog {
   /// specific engine format, not a curated "best at this height" pick.
   static List<ResolutionOption> _buildAdvancedVideoEntries(
     ParsedFormatCollection formats,
+    AudioTrackPreference audioTrack,
   ) {
-    final ParsedFormat? bestAudio = FormatSelector.selectAudioOnly(
-      formats,
-    )?.primary;
 
     final List<ResolutionOption> options = <ResolutionOption>[];
 
@@ -353,8 +574,15 @@ class MediaSelectionCatalog {
     for (final ParsedFormat format in formats.videoOnly) {
       final int? height = format.height;
       if (height == null || height <= 0) continue;
-      final FormatCandidate candidate = bestAudio != null
-          ? FormatCandidate.merge(video: format, audio: bestAudio)
+      // Paired the same way the ordinary ladder pairs, so an Advanced pick
+      // lands in the same container as the quality it stands in for.
+      final ParsedFormat? audio = FormatSelector.pairAudio(
+        format,
+        formats.audioOnly,
+        preference: audioTrack,
+      );
+      final FormatCandidate candidate = audio != null
+          ? FormatCandidate.merge(video: format, audio: audio)
           : FormatCandidate.videoOnly(format);
       options.add(
         ResolutionOption(
@@ -459,6 +687,7 @@ class MediaSelectionCatalog {
 
   static List<ResolutionOption> _buildResolutions(
     ParsedFormatCollection formats,
+    AudioTrackPreference audioTrack,
   ) {
     final Set<int> heights = <int>{};
 
@@ -479,6 +708,7 @@ class MediaSelectionCatalog {
       final FormatCandidate? candidate = FormatSelector.selectAroundHeight(
         formats,
         height,
+        audioTrack: audioTrack,
       );
 
       // Defensive: skip if the selector somehow lands elsewhere, so a
@@ -581,6 +811,7 @@ class MediaSelectionCatalog {
           label: upper,
           kind: AudioOutputKind.conversion,
           source: bestOverall,
+          outputBitrateKbps: capabilities.conversionBitrateKbps,
         ),
       );
     }

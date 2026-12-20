@@ -61,6 +61,22 @@ class _FetchyPressableState extends State<FetchyPressable> {
 ///
 /// Disabled and busy states both drop the gradient for a flat tonal fill —
 /// a greyed-out gradient reads as a rendering bug rather than as "not yet".
+/// The glyphs for the two things a download action can be.
+///
+/// One definition, because two controls show "Continue": the primary action
+/// under the preview and the button on an active download's card. They used
+/// to disagree — the primary action kept the download arrow while its label
+/// said Continue — and a shared source is what stops that recurring. Both are
+/// from the same Material Rounded family, so they share a grid, a stroke and a
+/// visual weight with every other icon in the download UI.
+abstract final class DownloadActionIcons {
+  /// Start a download. The primary button's default.
+  static const IconData download = Icons.download_rounded;
+
+  /// Continue a paused or interrupted one.
+  static const IconData resume = Icons.play_arrow_rounded;
+}
+
 class FetchyPrimaryButton extends StatelessWidget {
   const FetchyPrimaryButton({
     super.key,
@@ -70,6 +86,7 @@ class FetchyPrimaryButton extends StatelessWidget {
     this.glyph,
     this.busy = false,
     this.busyLabel,
+    this.showIcon = true,
     this.height = 54,
     this.expand = true,
   });
@@ -95,6 +112,9 @@ class FetchyPrimaryButton extends StatelessWidget {
 
   /// Shown instead of [label] while [busy].
   final String? busyLabel;
+
+  /// False shows the label alone, centred. The busy spinner still appears.
+  final bool showIcon;
 
   final double height;
 
@@ -128,7 +148,7 @@ class FetchyPrimaryButton extends StatelessWidget {
           )
         : glyph ??
               Icon(
-                icon ?? Icons.download_rounded,
+                icon ?? DownloadActionIcons.download,
                 size: slotSize,
                 color: foreground,
               );
@@ -141,16 +161,25 @@ class FetchyPrimaryButton extends StatelessWidget {
     // Either way the opposite side is padded by exactly the slot's width
     // plus its gap, which is what keeps the word itself dead-centre in the
     // button rather than shunted off-centre by whatever sits beside it.
+    // Scales down rather than truncating. A busy label ("Starting
+    // download...") is longer than the idle one and shares the row with a
+    // spinner, so at narrow widths it was being cut to "Starting dow...".
+    // scaleDown only ever shrinks when it has to, so ordinary labels render
+    // at their normal size.
     final Widget label_ = Flexible(
-      child: Text(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.center,
+        child: Text(
         busy ? (busyLabel ?? label) : label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
-        style: theme.textTheme.titleMedium?.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.1,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: foreground,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.1,
+          ),
         ),
       ),
     );
@@ -162,7 +191,9 @@ class FetchyPrimaryButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: busy
           ? <Widget>[slot, gap, label_, balance]
-          : <Widget>[balance, label_, gap, slot],
+          : showIcon
+          ? <Widget>[balance, label_, gap, slot]
+          : <Widget>[label_],
     );
 
     // A plain Container, not an AnimatedContainer. Cross-fading the gradient

@@ -4,7 +4,13 @@
 /// "clear it." See `DownloadPostProcessor` (native) for how audio metadata
 /// is actually applied, and the `-o` template override for filename.
 class AudioDownloadOptions {
-  const AudioDownloadOptions({this.title, this.artist, this.album, this.advancedFormat});
+  const AudioDownloadOptions({
+    this.title,
+    this.artist,
+    this.album,
+    this.advancedFormat,
+    this.conversion,
+  });
 
   final String? title;
   final String? artist;
@@ -19,17 +25,26 @@ class AudioDownloadOptions {
   /// second one per mode.
   final AdvancedFormatSelection? advancedFormat;
 
-  bool get isEmpty =>
-      title == null && artist == null && album == null && advancedFormat == null;
+  /// Set only for a conversion output such as MP3 — by
+  /// `DownloadSelection.requestOptions`, never by the Download Options sheet.
+  final AudioConversion? conversion;
 
-  /// Only [title]/[artist]/[album] ever reach native — [advancedFormat] is
-  /// resolved entirely on the Dart side into the one real format
-  /// expression `DownloaderService.startDownload` already sends via the
-  /// existing `formatId` channel argument, exactly like Video's.
+  bool get isEmpty =>
+      title == null &&
+      artist == null &&
+      album == null &&
+      advancedFormat == null &&
+      conversion == null;
+
+  /// [title]/[artist]/[album] and [conversion] reach native —
+  /// [advancedFormat] is resolved entirely on the Dart side into the one real
+  /// format expression `DownloaderService.startDownload` already sends via
+  /// the existing `formatId` channel argument, exactly like Video's.
   Map<String, Object?> toChannelArgument() => <String, Object?>{
     'title': title,
     'artist': artist,
     'album': album,
+    if (conversion != null) 'convert': conversion!.toChannelArgument(),
   };
 
   AudioDownloadOptions copyWith({
@@ -37,12 +52,14 @@ class AudioDownloadOptions {
     String? artist,
     String? album,
     AdvancedFormatSelection? advancedFormat,
+    AudioConversion? conversion,
   }) {
     return AudioDownloadOptions(
       title: title ?? this.title,
       artist: artist ?? this.artist,
       album: album ?? this.album,
       advancedFormat: advancedFormat ?? this.advancedFormat,
+      conversion: conversion ?? this.conversion,
     );
   }
 
@@ -52,10 +69,44 @@ class AudioDownloadOptions {
       other.title == title &&
       other.artist == artist &&
       other.album == album &&
-      other.advancedFormat == advancedFormat;
+      other.advancedFormat == advancedFormat &&
+      other.conversion == conversion;
 
   @override
-  int get hashCode => Object.hash(title, artist, album, advancedFormat);
+  int get hashCode => Object.hash(title, artist, album, advancedFormat, conversion);
+}
+
+/// Converting the downloaded audio to another format, done natively by
+/// yt-dlp's own extract-audio step with the bundled FFmpeg.
+class AudioConversion {
+  const AudioConversion({required this.format, this.bitrateKbps, this.durationSeconds});
+
+  /// Lowercase target format, e.g. "mp3". Native accepts only the formats it
+  /// knows it can produce and ignores anything else.
+  final String format;
+
+  /// Constant bitrate to encode at; null leaves the engine's default.
+  final int? bitrateKbps;
+
+  /// The media's length. With [bitrateKbps] it gives the converted file's
+  /// size, which is how native reports the conversion's progress.
+  final int? durationSeconds;
+
+  Map<String, Object?> toChannelArgument() => <String, Object?>{
+    'format': format,
+    if (bitrateKbps != null) 'bitrateKbps': bitrateKbps,
+    if (durationSeconds != null) 'durationSeconds': durationSeconds,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AudioConversion &&
+      other.format == format &&
+      other.bitrateKbps == bitrateKbps &&
+      other.durationSeconds == durationSeconds;
+
+  @override
+  int get hashCode => Object.hash(format, bitrateKbps, durationSeconds);
 }
 
 /// An explicit pick from the Advanced format/quality browser — a real
@@ -110,6 +161,10 @@ class VideoDownloadOptions {
     this.includeAudio = true,
     this.advancedFormat,
     this.subtitle,
+    this.videoCodec,
+    this.dynamicRange,
+    this.audioTrack,
+    this.mergeContainer,
   });
 
   final String? filename;
@@ -125,11 +180,39 @@ class VideoDownloadOptions {
   final AdvancedFormatSelection? advancedFormat;
   final SubtitleSelection? subtitle;
 
+  /// Codec family the quality selection is restricted to — one of the
+  /// families present in *this* media's formats (see
+  /// `FormatSelector.codecFamilyOf`), or null for "Automatic".
+  ///
+  /// Not a yt-dlp argument: it narrows which format the existing selector
+  /// picks, and the chosen format id already carries the codec. That is why
+  /// [toChannelArgument] does not mention it.
+  final String? videoCodec;
+
+  /// Dynamic range the quality selection is restricted to — "sdr" or "hdr"
+  /// (see `DynamicRangeBucket`), or null for "Automatic". Also a selection
+  /// constraint rather than an argument.
+  final String? dynamicRange;
+
+  /// The Advanced "Audio track" choice — see `AudioTrackPreference`, saved
+  /// by its wire value; null for Automatic. Like [videoCodec], a selection
+  /// constraint: it decides which track the video is paired with.
+  final String? audioTrack;
+
+  /// The container a merge is written in ("mp4", "webm", "mkv"). Set only by
+  /// `DownloadSelection.requestOptions`, never by the sheet, so the file is
+  /// exactly the format the app showed.
+  final String? mergeContainer;
+
   bool get isEmpty =>
       filename == null &&
       includeAudio == true &&
       advancedFormat == null &&
-      subtitle == null;
+      subtitle == null &&
+      videoCodec == null &&
+      dynamicRange == null &&
+      audioTrack == null &&
+      mergeContainer == null;
 
   /// Only [filename] and [subtitle] ever reach native — [includeAudio]
   /// and [advancedFormat] are resolved entirely on the Dart side into the
@@ -141,6 +224,7 @@ class VideoDownloadOptions {
     if (subtitle != null) 'subtitleLanguage': subtitle!.language,
     if (subtitle != null)
       'subtitleIsAutomatic': subtitle!.kind == SubtitleTrackKind.automatic,
+    if (mergeContainer != null) 'mergeFormat': mergeContainer,
   };
 
   VideoDownloadOptions copyWith({
@@ -148,12 +232,20 @@ class VideoDownloadOptions {
     bool? includeAudio,
     AdvancedFormatSelection? advancedFormat,
     SubtitleSelection? subtitle,
+    String? videoCodec,
+    String? dynamicRange,
+    String? audioTrack,
+    String? mergeContainer,
   }) {
     return VideoDownloadOptions(
       filename: filename ?? this.filename,
       includeAudio: includeAudio ?? this.includeAudio,
       advancedFormat: advancedFormat ?? this.advancedFormat,
       subtitle: subtitle ?? this.subtitle,
+      videoCodec: videoCodec ?? this.videoCodec,
+      dynamicRange: dynamicRange ?? this.dynamicRange,
+      audioTrack: audioTrack ?? this.audioTrack,
+      mergeContainer: mergeContainer ?? this.mergeContainer,
     );
   }
 
@@ -163,11 +255,23 @@ class VideoDownloadOptions {
       other.filename == filename &&
       other.includeAudio == includeAudio &&
       other.advancedFormat == advancedFormat &&
-      other.subtitle == subtitle;
+      other.subtitle == subtitle &&
+      other.videoCodec == videoCodec &&
+      other.dynamicRange == dynamicRange &&
+      other.audioTrack == audioTrack &&
+      other.mergeContainer == mergeContainer;
 
   @override
-  int get hashCode =>
-      Object.hash(filename, includeAudio, advancedFormat, subtitle);
+  int get hashCode => Object.hash(
+    filename,
+    includeAudio,
+    advancedFormat,
+    subtitle,
+    videoCodec,
+    dynamicRange,
+    audioTrack,
+    mergeContainer,
+  );
 }
 
 /// Which of the three artwork choices is currently selected. [none] is the

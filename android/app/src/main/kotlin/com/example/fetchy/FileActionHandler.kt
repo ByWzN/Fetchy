@@ -45,6 +45,11 @@ class FileActionHandler(
                 val url = call.argument<String>("url")
                 result.success(openExternalUrl(url))
             }
+            METHOD_SHARE_TEXT -> {
+                val text = call.argument<String>("text").orEmpty()
+                val subject = call.argument<String>("subject")
+                result.success(shareText(text, subject))
+            }
             else -> result.notImplemented()
         }
     }
@@ -114,6 +119,29 @@ class FileActionHandler(
         } catch (t: Throwable) {
             Log.e(TAG, "Error sharing file", t)
             mapOf("success" to false, "error" to (t.message ?: "Failed to share file."))
+        }
+    }
+
+    /// Shares plain text through the system share sheet — the app log, for
+    /// pasting into a bug report or sending to whoever is helping.
+    fun shareText(text: String, subject: String?): Boolean {
+        if (text.isEmpty()) return false
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+            subject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val host = activity ?: appContext
+        val chooser = Intent.createChooser(intent, subject).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            host.startActivity(chooser)
+            true
+        } catch (t: Throwable) {
+            Log.w(TAG, "Could not share text: ${t.javaClass.simpleName}")
+            false
         }
     }
 
@@ -286,6 +314,7 @@ class FileActionHandler(
         private const val METHOD_SHARE_FILE = "shareFile"
         private const val METHOD_CHECK_FILE_EXISTS = "checkFileExists"
         private const val METHOD_OPEN_EXTERNAL_URL = "openExternalUrl"
+        private const val METHOD_SHARE_TEXT = "shareText"
     }
 }
 

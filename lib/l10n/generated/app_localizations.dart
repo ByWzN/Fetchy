@@ -332,6 +332,12 @@ abstract class AppLocalizations {
   /// **'Getting media info...'**
   String get fetching;
 
+  /// The Fetch button once the link in the field has been fetched: it shows this and cannot be pressed again until the link changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched'**
+  String get fetched;
+
   /// No description provided for @fetchFailed.
   ///
   /// In en, this message translates to:
@@ -446,11 +452,11 @@ abstract class AppLocalizations {
   /// **'Your options have been saved.'**
   String get downloadOptionsSaved;
 
-  /// The single line under the app name on Home. Replaces the old homeTitle/homeSubtitle pair: one sentence stating the whole promise rather than a heading plus an instruction.
+  /// Fetchy's slogan, under the logo on Home, in a decorative face. Short and rhythmic; it must not repeat the link field's own "Paste a link".
   ///
   /// In en, this message translates to:
-  /// **'Paste any link and Fetchy will bring you the media.'**
-  String get homeTagline;
+  /// **'You bring the link.\nFetchy brings the media.'**
+  String get homeSlogan;
 
   /// No description provided for @downloadStarting.
   ///
@@ -614,6 +620,90 @@ abstract class AppLocalizations {
   /// **'{size} downloaded'**
   String sizeDownloadedSuffix(String size);
 
+  /// No description provided for @downloadsActiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {count}'**
+  String downloadsActiveTitle(int count);
+
+  /// No description provided for @downloadsInterruptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloadsInterruptedTitle;
+
+  /// No description provided for @downloadInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Download interrupted'**
+  String get downloadInterrupted;
+
+  /// No description provided for @downloadStartOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get downloadStartOver;
+
+  /// No description provided for @downloadDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get downloadDismiss;
+
+  /// Shown when the user starts a download that is already running at the same quality.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already downloading.'**
+  String get downloadAlreadyRunning;
+
+  /// Button on an active download card: stops the download but keeps what it has downloaded so far.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get downloadPause;
+
+  /// State line on a download the user paused. Not an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get downloadPaused;
+
+  /// Button that resumes an interrupted download from its partial data.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get downloadContinue;
+
+  /// State shown while an interrupted download is being picked back up.
+  ///
+  /// In en, this message translates to:
+  /// **'Resuming…'**
+  String get downloadResuming;
+
+  /// Shown when continuing an interrupted download did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t resume this download.'**
+  String get downloadResumeFailed;
+
+  /// State shown while a download is transferring.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get downloadDownloading;
+
+  /// No description provided for @downloadQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get downloadQueued;
+
+  /// No description provided for @downloadOptionsLockedWhileDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'A download is already running. Cancel it to change these options.'**
+  String get downloadOptionsLockedWhileDownloading;
+
   /// No description provided for @downloadOptionsTitle.
   ///
   /// In en, this message translates to:
@@ -623,7 +713,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadOptionsAudioSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Optionally override the song title, artist, and album metadata for this download.'**
+  /// **'Optionally set the song title, artist and album.'**
   String get downloadOptionsAudioSubtitle;
 
   /// No description provided for @downloadOptionsVideoSubtitle.
@@ -788,6 +878,18 @@ abstract class AppLocalizations {
   /// **'Quality'**
   String get qualityPickerLabel;
 
+  /// Advanced Options row: restricts the quality selection to one video codec present in the media.
+  ///
+  /// In en, this message translates to:
+  /// **'Video Codec'**
+  String get videoCodecLabel;
+
+  /// Advanced Options row: restricts the quality selection to SDR or HDR as reported by the media.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic Range'**
+  String get dynamicRangeLabel;
+
   /// No description provided for @subtitlesLabel.
   ///
   /// In en, this message translates to:
@@ -919,6 +1021,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'yt-dlp (bundled) via youtubedl-android'**
   String get engineBundledInfo;
+
+  /// Engine tile: a manual engine update was not run because downloads are in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads are in progress. Pause or finish them, then check again.'**
+  String get engineUpdateDeferredForDownloads;
+
+  /// Connected Accounts banner: saved sign-ins could not be decrypted on this device and were cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved sign-ins couldn\'t be read on this device and were cleared. Reconnect any account you use.'**
+  String get sessionsStoreResetNotice;
+
+  /// Connected Accounts banner: saved sign-ins cannot be read right now; nothing was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved sign-ins can\'t be read right now. Downloads that don\'t need an account still work. Try again later, or reconnect.'**
+  String get sessionsStoreUnavailableNotice;
 
   /// No description provided for @engineCheckForUpdates.
   ///
@@ -1376,6 +1496,48 @@ abstract class AppLocalizations {
   /// **'Everything else works as usual: paste a link on the Home screen, or share a link to Fetchy from any app.'**
   String get quickFetchComingSoonMeanwhile;
 
+  /// No description provided for @incomingNoLinkFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No link found.'**
+  String get incomingNoLinkFound;
+
+  /// No description provided for @incomingUnsupportedLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This link isn\'t supported by Fetchy yet.'**
+  String get incomingUnsupportedLink;
+
+  /// No description provided for @incomingPreparingMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing media…'**
+  String get incomingPreparingMedia;
+
+  /// No description provided for @clipboardBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link added from your clipboard'**
+  String get clipboardBannerTitle;
+
+  /// No description provided for @clipboardBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetchy found a link you copied and put it in the field below.'**
+  String get clipboardBannerBody;
+
+  /// No description provided for @shareSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetchy'**
+  String get shareSheetTitle;
+
+  /// No description provided for @shareClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get shareClose;
+
   /// No description provided for @watchedDomainsEditTitle.
   ///
   /// In en, this message translates to:
@@ -1460,17 +1622,11 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get sectionAppearance;
 
-  /// Caption above the System/Light/Dark selector in Settings > Appearance. Sits alongside the Language caption, which is why the group now needs a label of its own.
+  /// Caption above the Light/Dark selector in Settings > Appearance. Sits alongside the Language caption, which is why the group now needs a label of its own.
   ///
   /// In en, this message translates to:
   /// **'Theme'**
   String get themeLabel;
-
-  /// No description provided for @themeSystem.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get themeSystem;
 
   /// No description provided for @themeLight.
   ///
@@ -1517,7 +1673,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectedAccountsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Optional: connect a platform session for account-required content.'**
+  /// **'Optional sign-in for content that needs an account.'**
   String get connectedAccountsSubtitle;
 
   /// No description provided for @sectionHistory.
@@ -1525,6 +1681,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'History'**
   String get sectionHistory;
+
+  /// No description provided for @clipboardDetectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect copied links'**
+  String get clipboardDetectionTitle;
+
+  /// No description provided for @clipboardDetectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in a link you copied when you open Fetchy.'**
+  String get clipboardDetectionSubtitle;
 
   /// No description provided for @historySaveEnabled.
   ///
@@ -1544,24 +1712,6 @@ abstract class AppLocalizations {
   /// **'Clear history'**
   String get historyClearAction;
 
-  /// No description provided for @sectionAdvanced.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced'**
-  String get sectionAdvanced;
-
-  /// No description provided for @rootFeaturesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Root Features'**
-  String get rootFeaturesTitle;
-
-  /// No description provided for @rootFeaturesComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon, not available yet.'**
-  String get rootFeaturesComingSoon;
-
   /// No description provided for @sectionDiagnostics.
   ///
   /// In en, this message translates to:
@@ -1577,7 +1727,7 @@ abstract class AppLocalizations {
   /// No description provided for @technicalInformationSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Known platform limitations, developer information, and what to do when a download fails.'**
+  /// **'Known limitations, the app log and developer details.'**
   String get technicalInformationSubtitle;
 
   /// No description provided for @sectionAbout.
@@ -1611,7 +1761,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagnosticsLimitationsBody.
   ///
   /// In en, this message translates to:
-  /// **'A download can fail for a few reasons:\n1. The site needs you to be signed in.\n2. The content is restricted.\n3. The site is temporarily blocking requests like this.\n4. This type of content isn\'t fully supported yet.\n\nSigning in or adding cookies can help sometimes, but it won\'t make every video downloadable.'**
+  /// **'A download can fail for a few reasons:\n1. The site needs you to be signed in.\n2. The content is restricted.\n3. The site is temporarily blocking requests like this.\n4. This type of content isn\'t fully supported yet.\n\nSigning in or adding cookies can help sometimes, but it won\'t make every video downloadable.\n\nA connected account can also make fetching slower on some sites, YouTube included. If fetching feels slow and you don\'t need the account for that video, removing it from Connected accounts can help.'**
   String get diagnosticsLimitationsBody;
 
   /// No description provided for @diagnosticsDeveloperInfoTitle.
@@ -1860,6 +2010,18 @@ abstract class AppLocalizations {
   /// **'Something went wrong'**
   String get errorTitleUnknown;
 
+  /// No description provided for @errorTitleCollectionLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a channel or playlist'**
+  String get errorTitleCollectionLink;
+
+  /// No description provided for @errorTitleTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'This took too long'**
+  String get errorTitleTimedOut;
+
   /// No description provided for @errorReasonAuthRequired1.
   ///
   /// In en, this message translates to:
@@ -2010,6 +2172,30 @@ abstract class AppLocalizations {
   /// **'Signing in or adding cookies could help, but not always.'**
   String get errorReasonUnknown5;
 
+  /// No description provided for @errorReasonCollectionLink1.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel, profile and playlist links point to many videos at once.'**
+  String get errorReasonCollectionLink1;
+
+  /// No description provided for @errorReasonCollectionLink2.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetchy downloads one video or post at a time.'**
+  String get errorReasonCollectionLink2;
+
+  /// No description provided for @errorReasonTimedOut1.
+  ///
+  /// In en, this message translates to:
+  /// **'Your connection may be slow or unstable.'**
+  String get errorReasonTimedOut1;
+
+  /// No description provided for @errorReasonTimedOut2.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} may be responding slowly right now.'**
+  String errorReasonTimedOut2(String subject);
+
   /// No description provided for @errorLimitationAuthRequired.
   ///
   /// In en, this message translates to:
@@ -2069,6 +2255,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The failure text did not match any recognized category.'**
   String get errorLimitationUnknown;
+
+  /// No description provided for @errorLimitationCollectionLink.
+  ///
+  /// In en, this message translates to:
+  /// **'The link resolves to a list of other pages (a channel, profile or playlist), not to media.'**
+  String get errorLimitationCollectionLink;
+
+  /// No description provided for @errorLimitationTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Extraction passed Fetchy\'s 90-second limit, so the yt-dlp process was stopped.'**
+  String get errorLimitationTimedOut;
 
   /// No description provided for @errorMessageAuthRequiredGeneric.
   ///
@@ -2160,6 +2358,18 @@ abstract class AppLocalizations {
   /// **'Something went wrong while fetching this media.'**
   String get errorMessageUnknownGeneric;
 
+  /// No description provided for @errorMessageCollectionLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This link opens a channel or playlist. Open the video you want and share that link instead.'**
+  String get errorMessageCollectionLink;
+
+  /// No description provided for @errorMessageTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'This took too long, so Fetchy stopped. Check your connection and try again.'**
+  String get errorMessageTimedOut;
+
   /// No description provided for @errorSubjectFallback.
   ///
   /// In en, this message translates to:
@@ -2199,7 +2409,7 @@ abstract class AppLocalizations {
   /// No description provided for @sessionsPrivacyNotice.
   ///
   /// In en, this message translates to:
-  /// **'Fetchy is offline first. Your sessions are stored locally on this device. Fetchy does not upload your sessions to a Fetchy server.\n\nA connected session may help with account-required content, but it cannot bypass every platform restriction.'**
+  /// **'Fetchy is offline first. Your sessions are stored locally on this device. Fetchy does not upload your sessions to a Fetchy server.\n\nA connected session may help with account-required content, but it cannot bypass every platform restriction.\n\nA connected account can also make fetching slower. On YouTube, for example, a fetch made with your account has to pass an extra check on your phone first, which can add several seconds.'**
   String get sessionsPrivacyNotice;
 
   /// No description provided for @sessionsPlatformsSection.
@@ -2289,13 +2499,13 @@ abstract class AppLocalizations {
   /// No description provided for @sessionsPasteCookiesHelp.
   ///
   /// In en, this message translates to:
-  /// **'Paste the contents of a Netscape-format cookies.txt export, the same format browser cookie-export extensions produce.'**
+  /// **'Paste a cookies.txt export (Netscape format), the kind cookie-export browser extensions produce: one cookie per line, 7 fields separated by tabs or spaces.'**
   String get sessionsPasteCookiesHelp;
 
   /// No description provided for @sessionsCookieFileHint.
   ///
   /// In en, this message translates to:
-  /// **'# Netscape HTTP Cookie File\n...'**
+  /// **'# Netscape HTTP Cookie File\n.example.com  TRUE  /  TRUE  1924992000  name  value'**
   String get sessionsCookieFileHint;
 
   /// No description provided for @sessionsSessionConnectedMessage.
@@ -2457,7 +2667,7 @@ abstract class AppLocalizations {
   /// No description provided for @sessionsOpenInBrowserSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Opens X in your regular browser, for convenience only. This doesn\'t import a session into Fetchy. Use Import cookies.txt above for that.'**
+  /// **'Opens X in your browser only. To use your X account in Fetchy, import cookies.txt above.'**
   String get sessionsOpenInBrowserSubtitle;
 
   /// No description provided for @sessionsSignInBrowserTitle.
@@ -2495,18 +2705,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For advanced users: import a cookies.txt export.'**
   String get sessionsImportCookiesFileSubtitle;
-
-  /// No description provided for @sessionsRootAssistedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Root-assisted browser/session import'**
-  String get sessionsRootAssistedTitle;
-
-  /// No description provided for @sessionsRootAssistedSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Fetchy doesn\'t decrypt Chrome or other browser databases directly. That needs specialized, device-specific tools Fetchy can\'t safely automate. If you\'ve used a root tool to extract a cookie file for {platform}, convert it to cookies.txt format and bring it in with \'Import cookies / session file\' above. It\'s the same path either way.'**
-  String sessionsRootAssistedSubtitle(String platform);
 
   /// No description provided for @sessionsTestConnectionTileTitle.
   ///
@@ -3078,132 +3276,6 @@ abstract class AppLocalizations {
   /// **'Link copied.'**
   String get historyLinkCopied;
 
-  /// No description provided for @rootFeaturesPageTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced / Root Features'**
-  String get rootFeaturesPageTitle;
-
-  /// No description provided for @rootFeaturesComingSoonTag.
-  ///
-  /// In en, this message translates to:
-  /// **'COMING SOON'**
-  String get rootFeaturesComingSoonTag;
-
-  /// No description provided for @rootFeaturesDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Root-assisted features are planned for a future release. This build doesn\'t check for root, request root access, or run any root command. Fetchy behaves like a normal app without root.'**
-  String get rootFeaturesDescription;
-
-  /// No description provided for @rootFeaturesSectionTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Root features'**
-  String get rootFeaturesSectionTitle;
-
-  /// No description provided for @rootFeaturesBrowserImportTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Browser session import helper'**
-  String get rootFeaturesBrowserImportTitle;
-
-  /// No description provided for @rootFeaturesBrowserImportReason.
-  ///
-  /// In en, this message translates to:
-  /// **'this is deliberate, not a gap to close later. Modern Chrome/Chromium stores cookies in an encrypted database tied to the Android Keystore. Decrypting it isn\'t something Fetchy can do safely or reliably on its own, even with root access, and getting it wrong risks corrupting a real browser\'s data.'**
-  String get rootFeaturesBrowserImportReason;
-
-  /// No description provided for @rootFeaturesDiagnosticsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced diagnostics'**
-  String get rootFeaturesDiagnosticsTitle;
-
-  /// No description provided for @rootFeaturesDiagnosticsReason.
-  ///
-  /// In en, this message translates to:
-  /// **'Not implemented. No specific diagnostic data has been scoped yet.'**
-  String get rootFeaturesDiagnosticsReason;
-
-  /// No description provided for @rootFeaturesFileAccessTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional file access improvements'**
-  String get rootFeaturesFileAccessTitle;
-
-  /// No description provided for @rootFeaturesFileAccessReason.
-  ///
-  /// In en, this message translates to:
-  /// **'Not implemented. Normal Android storage access (SAF/MediaStore) already covers what Fetchy needs, so nothing currently requires this.'**
-  String get rootFeaturesFileAccessReason;
-
-  /// No description provided for @rootFeaturesSessionImportTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Root-assisted session import'**
-  String get rootFeaturesSessionImportTitle;
-
-  /// No description provided for @rootFeaturesSessionImportReason.
-  ///
-  /// In en, this message translates to:
-  /// **'it reuses the same Advanced cookies.txt import already available in Connected Accounts. Extract a cookie file with an external root tool, convert it to cookies.txt format, and import it there. No dedicated in-app extraction is planned.'**
-  String get rootFeaturesSessionImportReason;
-
-  /// No description provided for @rootFeaturesNotBuiltYet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not built yet. {reason}'**
-  String rootFeaturesNotBuiltYet(String reason);
-
-  /// No description provided for @rootFeaturesAccessDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Root access gives Fetchy elevated access to files on this device.\n\nOnly enable this if you understand and trust the feature. Fetchy will use root only for the selected advanced operation.'**
-  String get rootFeaturesAccessDescription;
-
-  /// No description provided for @rootFeaturesEnableButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Enable root features'**
-  String get rootFeaturesEnableButton;
-
-  /// No description provided for @rootFeaturesEnableConfirmTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Enable root features?'**
-  String get rootFeaturesEnableConfirmTitle;
-
-  /// No description provided for @rootFeaturesBypassNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Root access may provide additional local access, but it does not guarantee bypassing platform anti-bot protection, authentication requirements, DRM, or server-side restrictions.'**
-  String get rootFeaturesBypassNotice;
-
-  /// No description provided for @rootStatusAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Root: available'**
-  String get rootStatusAvailable;
-
-  /// No description provided for @rootStatusUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Root: not available on this device'**
-  String get rootStatusUnavailable;
-
-  /// No description provided for @rootStatusDenied.
-  ///
-  /// In en, this message translates to:
-  /// **'Root: access denied'**
-  String get rootStatusDenied;
-
-  /// No description provided for @rootStatusUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Root: not checked yet'**
-  String get rootStatusUnknown;
-
   /// No description provided for @updatesTitle.
   ///
   /// In en, this message translates to:
@@ -3491,6 +3563,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checking for updates contacts GitHub only. No account, session, clipboard, or download history is ever sent.'**
   String get updatesPrivacyNote;
+
+  /// No description provided for @appLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App log'**
+  String get appLogTitle;
+
+  /// No description provided for @appLogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors and events Fetchy recorded, with details'**
+  String get appLogSubtitle;
+
+  /// How many entries the app log holds, under its row in Technical information.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing recorded} =1{1 entry} other{{count} entries}}'**
+  String appLogCount(int count);
+
+  /// No description provided for @appLogFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get appLogFilterAll;
+
+  /// No description provided for @appLogFilterErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors'**
+  String get appLogFilterErrors;
+
+  /// No description provided for @appLogFilterWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings'**
+  String get appLogFilterWarnings;
+
+  /// No description provided for @appLogFilterEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get appLogFilterEvents;
+
+  /// No description provided for @appLogEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get appLogEmptyTitle;
+
+  /// No description provided for @appLogEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors and events will appear here as they happen.'**
+  String get appLogEmptyBody;
+
+  /// No description provided for @appLogCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy log'**
+  String get appLogCopy;
+
+  /// No description provided for @appLogCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Log copied'**
+  String get appLogCopied;
+
+  /// No description provided for @appLogShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share log'**
+  String get appLogShare;
+
+  /// No description provided for @appLogClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear log'**
+  String get appLogClear;
+
+  /// No description provided for @appLogClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the log?'**
+  String get appLogClearTitle;
+
+  /// No description provided for @appLogClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every entry will be deleted. This can\'t be undone.'**
+  String get appLogClearBody;
+
+  /// No description provided for @appLogCopyEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy entry'**
+  String get appLogCopyEntry;
+
+  /// No description provided for @appLogEntryCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry copied'**
+  String get appLogEntryCopied;
+
+  /// No description provided for @appLogPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The log stays on this device. Links are shortened, and cookies, tokens and passwords are never recorded.'**
+  String get appLogPrivacy;
+
+  /// No description provided for @appLogSourceFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch'**
+  String get appLogSourceFetch;
+
+  /// No description provided for @appLogSourceDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get appLogSourceDownload;
+
+  /// No description provided for @appLogSourceEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine'**
+  String get appLogSourceEngine;
+
+  /// No description provided for @appLogSourceAppUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'App update'**
+  String get appLogSourceAppUpdate;
+
+  /// No description provided for @appLogSourceSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get appLogSourceSessions;
+
+  /// No description provided for @appLogSourceApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get appLogSourceApp;
+
+  /// Shown when pasted or imported text contains no cookie lines at all.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t cookies.txt text. Each cookie needs its own line with 7 fields: domain, subdomains, path, secure, expiry, name and value.'**
+  String get sessionsCookiesNotCookieText;
+
+  /// Shown when the cookies are valid but none belong to the site being imported.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these cookies are for {site}. Check that the website matches the cookies\' domain.'**
+  String sessionsCookiesNoneForSite(String site);
+
+  /// No description provided for @sessionsTestRunningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing {platform}'**
+  String sessionsTestRunningTitle(String platform);
+
+  /// No description provided for @sessionsTestRunningStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the link with your {platform} session…'**
+  String sessionsTestRunningStep(String platform);
+
+  /// Seconds a connection test has been running, counting up.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String sessionsTestElapsed(int seconds);
+
+  /// No description provided for @sessionsTestSlowNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Some sites take a while to answer. You can keep waiting or cancel.'**
+  String get sessionsTestSlowNote;
+
+  /// No description provided for @sessionsTestCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Test cancelled.'**
+  String get sessionsTestCancelled;
+
+  /// Caption under an audio format chip (e.g. MP3) that is made by converting the download.
+  ///
+  /// In en, this message translates to:
+  /// **'Converted'**
+  String get audioConvertedCaption;
+
+  /// No description provided for @conversionNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{format} takes a little longer'**
+  String conversionNoticeTitle(String format);
+
+  /// No description provided for @conversionNoticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetchy converts the audio to {format} on your phone once it has downloaded. Long audio can take a minute or more, and the download can stay at 100% while it converts.'**
+  String conversionNoticeBody(String format);
+
+  /// No description provided for @conversionNoticeDontShowAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t show this again'**
+  String get conversionNoticeDontShowAgain;
+
+  /// Shown after a download finishes, while its audio is converted (e.g. to MP3).
+  ///
+  /// In en, this message translates to:
+  /// **'Converting to {format}…'**
+  String downloadConvertingTo(String format);
+
+  /// Advanced download option: which kind of audio track a video is merged with. Automatic keeps the file MP4 where possible.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio track'**
+  String get audioTrackLabel;
+
+  /// No description provided for @audioTrackAac.
+  ///
+  /// In en, this message translates to:
+  /// **'AAC (M4A)'**
+  String get audioTrackAac;
+
+  /// No description provided for @audioTrackOpus.
+  ///
+  /// In en, this message translates to:
+  /// **'Opus (WEBM)'**
+  String get audioTrackOpus;
 }
 
 class _AppLocalizationsDelegate

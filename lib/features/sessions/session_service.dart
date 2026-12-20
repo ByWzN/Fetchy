@@ -1,3 +1,4 @@
+import '../../core/diagnostics/app_log.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/engine/downloader_engine.dart';
@@ -22,6 +23,25 @@ class InvalidCookieFileError implements Exception {
 /// Every session lives on-device only — there is no Fetchy backend to send
 /// any of this to, and this class never reads or transmits cookie values
 /// itself; it only asks native to import/list/remove them.
+/// Whether saved sign-ins can be used on this device.
+enum SessionStoreHealth {
+  ok,
+
+  /// Saved sign-ins could not be decrypted on this device — typically after
+  /// moving to a new phone — and were cleared. Accounts need reconnecting.
+  reset,
+
+  /// Saved sign-ins can't be read right now. Nothing was deleted, and
+  /// downloads that need no account still work.
+  unavailable;
+
+  static SessionStoreHealth fromWire(String? value) => switch (value) {
+    'reset' => SessionStoreHealth.reset,
+    'unavailable' => SessionStoreHealth.unavailable,
+    _ => SessionStoreHealth.ok,
+  };
+}
+
 class SessionService {
   SessionService._();
 
@@ -33,6 +53,21 @@ class SessionService {
           PlatformChannels.sessionsGetCapabilities,
         );
     return SessionConnectCapabilities.fromMap(result ?? const <Object?, Object?>{});
+  }
+
+  /// The state of saved sign-ins as a whole. Anything that prevents asking
+  /// is reported as [SessionStoreHealth.ok]: a notice must never be raised
+  /// on a guess.
+  Future<SessionStoreHealth> storeHealth() async {
+    try {
+      final String? value = await PlatformChannels.sessionsChannel
+          .invokeMethod<String>(PlatformChannels.sessionsGetStoreHealth);
+      return SessionStoreHealth.fromWire(value);
+    } on PlatformException {
+      return SessionStoreHealth.ok;
+    } on MissingPluginException {
+      return SessionStoreHealth.ok;
+    }
   }
 
   Future<List<PlatformSession>> listSessions() async {
@@ -66,7 +101,14 @@ class SessionService {
       // `SessionsChannelHandler.kt`), so the code decides the localized
       // text the user sees rather than [error.message].
       if (error.code == 'invalid_cookie_file') {
-        throw InvalidCookieFileError(strings.sessionsCookieFileInvalid);
+        throw InvalidCookieFileError(
+          invalidCookiesMessage(
+            error,
+            strings,
+            site: platform.displayName,
+            fallback: strings.sessionsCookieFileInvalid,
+          ),
+        );
       }
       rethrow;
     }
@@ -153,6 +195,11 @@ class SessionService {
   /// [SessionStatus.sessionInvalid]; anything inconclusive (network error,
   /// ambiguous response) stays [SessionStatus.unknown] rather than
   /// guessing either way.
+  /// Stops a [testConnection] still running for [url]. It then ends with
+  /// [TestConnectionCancelled].
+  Future<void> cancelTestConnection(String url) =>
+      PlatformDownloaderEngine.instance.cancelExtraction(url.trim());
+
   Future<TestConnectionResult> testConnection(
     SessionPlatform platform,
     String url,
@@ -169,10 +216,20 @@ class SessionService {
         message: strings.sessionsTestWorks,
       );
     } on EngineException catch (error) {
+      // Stopped by the user: nothing was learned about the session, so
+      // nothing is recorded or logged against it.
+      if (error.code == EngineErrorCode.extractionCanceled) {
+        throw const TestConnectionCancelled();
+      }
       final MappedExtractionError mapped = ExtractionErrorMapper.map(
         error.message,
         platform: platform.displayName,
         hasSession: true,
+      );
+      AppLog.instance.warning(
+        LogSource.sessions,
+        '${platform.displayName} session test failed: ${mapped.message}',
+        details: 'Category: ${mapped.kind.name}\n${mapped.details}',
       );
 
       final SessionStatus resolved = switch (mapped.kind) {
@@ -202,9 +259,34 @@ class SessionService {
   }
 }
 
+/// A connection test the user stopped before it finished.
+class TestConnectionCancelled implements Exception {
+  const TestConnectionCancelled();
+}
+
 class TestConnectionResult {
   const TestConnectionResult({required this.session, required this.message});
 
   final PlatformSession session;
   final String message;
+}
+
+/// What to tell the user when an import of cookies is rejected.
+///
+/// Native says why in the error's details: no cookie lines at all, or cookie
+/// lines but none for [site]. Each gets a message that says what to fix;
+/// anything else — an unreadable or oversized file — keeps [fallback].
+String invalidCookiesMessage(
+  PlatformException error,
+  AppLocalizations strings, {
+  required String site,
+  required String fallback,
+}) {
+  final Object? details = error.details;
+  final Object? reason = details is Map ? details['reason'] : null;
+  return switch (reason) {
+    'not_cookies' => strings.sessionsCookiesNotCookieText,
+    'no_matching_cookies' => strings.sessionsCookiesNoneForSite(site),
+    _ => fallback,
+  };
 }

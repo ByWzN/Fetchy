@@ -23,7 +23,15 @@ class EngineInfoTile extends StatefulWidget {
   State<EngineInfoTile> createState() => _EngineInfoTileState();
 }
 
-enum _UpdatePhase { idle, updating, updated, alreadyUpToDate, verificationFailed, failed }
+enum _UpdatePhase {
+  idle,
+  updating,
+  updated,
+  alreadyUpToDate,
+  verificationFailed,
+  deferred,
+  failed,
+}
 
 class _EngineInfoTileState extends State<EngineInfoTile> {
   final EngineUpdateService _engine = EngineUpdateService.instance;
@@ -71,6 +79,8 @@ class _EngineInfoTileState extends State<EngineInfoTile> {
             _version = result.version;
           case EngineUpdateResultKind.verificationFailed:
             _phase = _UpdatePhase.verificationFailed;
+          case EngineUpdateResultKind.deferredForDownloads:
+            _phase = _UpdatePhase.deferred;
         }
       });
     } on EngineUpdateFailure catch (failure) {
@@ -92,6 +102,7 @@ class _EngineInfoTileState extends State<EngineInfoTile> {
       case _UpdatePhase.updated:
       case _UpdatePhase.alreadyUpToDate:
       case _UpdatePhase.verificationFailed:
+      case _UpdatePhase.deferred:
         return strings.engineCheckForUpdates;
     }
   }
@@ -189,6 +200,11 @@ class _EngineInfoTileState extends State<EngineInfoTile> {
         return (
           strings.engineVerificationFailed,
           base?.copyWith(color: colorScheme.error),
+        );
+      case _UpdatePhase.deferred:
+        return (
+          strings.engineUpdateDeferredForDownloads,
+          base?.copyWith(color: colorScheme.onSurfaceVariant),
         );
       case _UpdatePhase.failed:
         return (

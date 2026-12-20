@@ -15,6 +15,17 @@ class PlatformChannels {
   /// with session state.
   static const String sessionsChannelName = 'app.fetchy/sessions';
 
+  /// Launch-screen settings. Its own channel: it concerns the app's window,
+  /// not any feature.
+  static const String launchChannelName = 'app.fetchy/launch';
+  static const MethodChannel launchChannel = MethodChannel(launchChannelName);
+  static const String setLaunchTheme = 'setLaunchTheme';
+
+  /// Asks for the runtime permissions Fetchy needs and lacks (see
+  /// StartupPermissions). Takes the permissions asked before, answers the
+  /// ones a system dialog was shown for.
+  static const String requestStartupPermissions = 'requestStartupPermissions';
+
   static const MethodChannel shareChannel = MethodChannel(shareChannelName);
   static const MethodChannel engineChannel = MethodChannel(engineChannelName);
   static const MethodChannel quickFetchChannel = MethodChannel(
@@ -28,10 +39,67 @@ class PlatformChannels {
   static const String onSharedText = 'onSharedText';
 
   static const String extractMedia = 'extractMedia';
+  static const String cancelExtraction = 'cancelExtraction';
+
+  /// The link just shared to Fetchy, once (see ShareHandoffService).
+  static const String takeShareHandoff = 'takeShareHandoff';
+
+  /// From the share panel: the quality just picked there (see
+  /// ShareHandoffService.reportChoice).
+  static const String setShareChoice = 'setShareChoice';
+
+  /// Where the app log is kept (see AppLog).
+  static const String getLogDirectory = 'getLogDirectory';
 
   static const String startDownload = 'startDownload';
   static const String cancelDownload = 'cancelDownload';
+
+  /// Stops the running yt-dlp process for one download while keeping its
+  /// partial data, so the existing resume path can continue it later. Returns
+  /// whether anything was actually stopped.
+  static const String pauseDownload = 'pauseDownload';
+
+  /// Claims one download *selection* process-wide, across both Flutter
+  /// engines. Keyed by the selection rather than by download id, because the
+  /// two racing callers generate different ids for the same selection.
+  static const String claimDownloadSelection = 'claimDownloadSelection';
+
+  /// Gives up the selection a download had claimed.
+  static const String releaseDownloadSelection = 'releaseDownloadSelection';
+
   static const String onDownloadEvent = 'onDownloadEvent';
+
+  /// Native asking the app to continue one download, from a Continue action
+  /// tapped on its notification.
+  static const String onResumeRequest = 'onResumeRequest';
+
+  /// Asks the process-scoped download registry which downloads are genuinely
+  /// running right now. This is the only reliable answer to "did the previous
+  /// process die mid-download", and the only way a second Flutter engine (the
+  /// share panel) can be told about work the first one started.
+  static const String activeDownloadIds = 'activeDownloadIds';
+
+  /// Deletes a job's partial-download workspace. Called when the user
+  /// dismisses or restarts a job, so abandoned partials do not accumulate.
+  static const String discardDownload = 'discardDownload';
+
+  /// Tells the native side that a job it is not running was left mid-download
+  /// by a process that died, so the frozen progress notification can be
+  /// replaced with a dismissible, accurate one.
+  static const String reportInterrupted = 'reportInterrupted';
+
+  /// Returns, and forgets, how the given jobs actually ended, as recorded
+  /// natively at the time. Covers a download that finished while no Flutter
+  /// engine was attached to hear it — the usual case for a share-started
+  /// download whose panel was closed.
+  static const String takeDownloadOutcomes = 'takeDownloadOutcomes';
+
+  /// Removes partial-download workspaces whose job record no longer exists.
+  ///
+  /// Takes the ids of every persisted job: the native side treats that list
+  /// as the proof that the records have been loaded, and prunes nothing
+  /// without it.
+  static const String pruneOrphanWorkspaces = 'pruneOrphanWorkspaces';
 
   // yt-dlp engine version/update — see EngineUpdateService, the one shared
   // place both the Settings update row and Technical information read
@@ -95,11 +163,9 @@ class PlatformChannels {
   static const String sessionsImportCustomCookiesText = 'importCustomCookiesText';
   static const String sessionsRemoveCustomCookieSite = 'removeCustomCookieSite';
 
-  // --- Root/Advanced (optional feature) ---
-  static const String rootChannelName = 'app.fetchy/root';
-  static const MethodChannel rootChannel = MethodChannel(rootChannelName);
-  static const String rootGetStatus = 'getStatus';
-  static const String rootEnable = 'enable';
+  /// Whether saved sign-ins are readable on this device: 'ok', 'reset' (data
+  /// that could not be decrypted here was cleared) or 'unavailable'.
+  static const String sessionsGetStoreHealth = 'getSessionStoreHealth';
 
   // --- Download Location (Storage Access Framework folder picking only;
   // MediaStore/SAF publishing itself is native-internal, invoked from the

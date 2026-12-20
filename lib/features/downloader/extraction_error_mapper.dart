@@ -39,6 +39,13 @@ enum ExtractionFailureKind {
   /// The link itself is not something this app can handle.
   unsupported,
 
+  /// The link opens a channel, profile or playlist — many videos at once —
+  /// rather than a single post.
+  collectionLink,
+
+  /// Getting the media info ran past Fetchy's time limit and was stopped.
+  timedOut,
+
   /// The extractor reached the platform but failed for a technical reason
   /// not covered by the more specific categories above.
   extractorError,
@@ -63,11 +70,13 @@ extension _SuggestedActionFor on ExtractionFailureKind {
       case ExtractionFailureKind.antiBot:
       case ExtractionFailureKind.networkError:
       case ExtractionFailureKind.extractorError:
+      case ExtractionFailureKind.timedOut:
       case ExtractionFailureKind.unknown:
         return SuggestedAction.retry;
       case ExtractionFailureKind.platformRestricted:
       case ExtractionFailureKind.impersonationUnavailable:
       case ExtractionFailureKind.unsupported:
+      case ExtractionFailureKind.collectionLink:
         return SuggestedAction.none;
     }
   }
@@ -142,6 +151,29 @@ class ExtractionErrorMapper {
       return MappedExtractionError(
         kind: ExtractionFailureKind.unknown,
         message: '$subject could not be fetched.',
+        details: details,
+      );
+    }
+
+    // --- Fetchy's own limits -----------------------------------------------
+    // Markers the native side puts in its own messages, so they are exact
+    // rather than guessed. Checked first: the timeout message says "took
+    // longer", which the network bucket below would otherwise claim.
+    if (text.contains('fetchy_collection_link')) {
+      return MappedExtractionError(
+        kind: ExtractionFailureKind.collectionLink,
+        message:
+            'This link opens a channel or playlist. Open the video you want '
+            'and share that link instead.',
+        details: details,
+      );
+    }
+    if (text.contains('fetchy_extraction_timeout')) {
+      return MappedExtractionError(
+        kind: ExtractionFailureKind.timedOut,
+        message:
+            'This took too long, so Fetchy stopped. Check your connection '
+            'and try again.',
         details: details,
       );
     }

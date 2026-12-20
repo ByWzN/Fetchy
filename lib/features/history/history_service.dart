@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/settings/app_settings_service.dart';
 import 'history_entry.dart';
 
 /// Simple local persistence for download history: a JSON-encoded list in
@@ -29,8 +30,16 @@ class HistoryService {
     _loaded = true;
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+    // The share panel's isolate has its own SharedPreferences cache; without
+    // this, a completion it wrote would not be seen here.
+    await prefs.reload();
     final String? raw = prefs.getString(_storageKey);
-    if (raw == null || raw.isEmpty) return;
+    if (raw == null || raw.isEmpty) {
+      // Explicit rather than an early return: on a re-read, "nothing stored"
+      // has to clear the in-memory copy, not preserve it.
+      entries.value = const <HistoryEntry>[];
+      return;
+    }
 
     try {
       final Object? decoded = jsonDecode(raw);
@@ -49,12 +58,28 @@ class HistoryService {
     }
   }
 
+  /// Adds a completed download.
+  ///
+  /// Keyed by the job id: the same job can only ever produce one row, no
+  /// matter how many Flutter engines observed its completion. Both the share
+  /// panel's isolate and the main app's run their own copy of the download
+  /// store, so without this a single completion seen by both would be
+  /// recorded twice.
+  ///
+  /// Does nothing while "Save download history" is off. Checked here, at
+  /// the one write every completion goes through, rather than by each
+  /// caller — and after [reload], which refreshes this isolate's copy of
+  /// the preferences, so a switch flipped in the main app also binds the
+  /// share panel's isolate.
   Future<void> add(HistoryEntry entry) async {
-    await load();
+    // Re-read first: another isolate may have written since this one last
+    // looked, and prepending to a stale list would drop its entries.
+    await reload();
+    if (!await AppSettingsService.instance.loadHistoryEnabled()) return;
 
     final List<HistoryEntry> updated = <HistoryEntry>[
       entry,
-      ...entries.value,
+      ...entries.value.where((HistoryEntry e) => e.id != entry.id),
     ];
     if (updated.length > _maxEntries) {
       updated.removeRange(_maxEntries, updated.length);
@@ -68,6 +93,25 @@ class HistoryService {
     entries.value = const <HistoryEntry>[];
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.remove(_storageKey);
+  }
+
+  /// Re-reads History from storage, discarding the in-memory copy.
+  ///
+  /// [load] is deliberately once-only, which is right for a single isolate
+  /// and wrong across two: the share panel's isolate writes a completed
+  /// download straight to storage, and the main app would otherwise keep
+  /// showing the list it read at launch until the process restarted. Called
+  /// when the app returns to the foreground.
+  Future<void> reload() async {
+    _loaded = false;
+    await load();
+  }
+
+  /// Tests only: the singleton otherwise outlives each test case.
+  @visibleForTesting
+  Future<void> resetForTesting() async {
+    _loaded = false;
+    entries.value = const <HistoryEntry>[];
   }
 
   Future<void> _persist(List<HistoryEntry> value) async {

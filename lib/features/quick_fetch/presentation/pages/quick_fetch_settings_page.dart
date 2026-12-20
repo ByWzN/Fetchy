@@ -297,7 +297,6 @@ class _QuickFetchSettingsPageState extends State<QuickFetchSettingsPage>
   Widget _buildToggleSection(AppLocalizations strings) {
     return FetchyGroup(
       title: strings.quickFetchTitle,
-      dividerIndent: 0,
       children: <Widget>[
         FetchyListRow(
           leading: FetchyLeadingIcon(
@@ -634,7 +633,6 @@ class _QuickFetchSettingsPageState extends State<QuickFetchSettingsPage>
 
     return FetchyGroup(
       title: strings.quickFetchStatusTitle,
-      dividerIndent: 0,
       children: rows,
     );
   }

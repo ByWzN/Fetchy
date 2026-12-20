@@ -6,13 +6,15 @@ import '../../../../app/widgets/fetchy_surface.dart';
 import '../../../../core/platform/file_action_service.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../upstream_links.dart';
+import '../../../../core/diagnostics/app_log.dart';
+import 'app_log_page.dart';
 import 'developer_information_page.dart';
 
 /// Settings → Technical information.
 ///
 /// Three short sections and nothing else: why a download can fail in
-/// general terms, a door into the detailed developer view for whoever
-/// wants it, and links to the upstream projects. Engine/version
+/// general terms, doors into the app log and the detailed developer view
+/// for whoever wants them, and links to the upstream projects. Engine/version
 /// information lives only in Settings → About now (see [EngineInfoTile]),
 /// never repeated here. Anything tied to one specific failure (platform,
 /// error category, sanitized message) lives on [DeveloperInformationPage]
@@ -74,6 +76,8 @@ class DiagnosticsPage extends StatelessWidget {
         ),
         FetchyGroup(
           children: <Widget>[
+            // Every error and notable event, kept on the device.
+            const _AppLogRow(),
             FetchyListRow(
               leading: const FetchyLeadingIcon(icon: Icons.terminal_rounded),
               title: strings.diagnosticsDeveloperInfoTitle,
@@ -139,5 +143,53 @@ class _UpstreamLinkRow extends StatelessWidget {
       case UpstreamLinkKind.documentation:
         return strings.upstreamDocumentation;
     }
+  }
+}
+
+/// The App log's row, with how much it holds, kept current while this page
+/// is open.
+class _AppLogRow extends StatefulWidget {
+  const _AppLogRow();
+
+  @override
+  State<_AppLogRow> createState() => _AppLogRowState();
+}
+
+class _AppLogRowState extends State<_AppLogRow> {
+  int? _count;
+
+  @override
+  void initState() {
+    super.initState();
+    AppLog.instance.revision.addListener(_refresh);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    AppLog.instance.revision.removeListener(_refresh);
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    final int count = (await AppLog.instance.entries()).length;
+    if (mounted) setState(() => _count = count);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations strings = AppLocalizations.of(context);
+    final int? count = _count;
+    return FetchyListRow(
+      leading: const FetchyLeadingIcon(icon: Icons.receipt_long_rounded),
+      title: strings.appLogTitle,
+      subtitle: count == null || count == 0
+          ? strings.appLogSubtitle
+          : '${strings.appLogSubtitle} · ${strings.appLogCount(count)}',
+      showChevron: true,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (BuildContext context) => const AppLogPage()),
+      ),
+    );
   }
 }

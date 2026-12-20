@@ -47,13 +47,15 @@ class AppRadius {
 /// controls, containers get softer as they get larger, and only the two
 /// genuinely expressive moments — the primary action and the brand mark —
 /// go further than that. Pills are reserved for true labels (status tags,
-/// counts), never for buttons or containers, which is what made the old
-/// UI read as dated.
+/// counts), the primary action and its link field, and the navigation bar
+/// and selector that are pills by convention — never ordinary buttons or
+/// containers.
 class AppShape {
   const AppShape._();
 
   /// Tags, badges, and the sheet drag handle — things that are labels
-  /// rather than surfaces.
+  /// rather than surfaces — plus the two controls that are pills by
+  /// convention: the floating navigation bar and the segmented selector.
   static const BorderRadius tag = BorderRadius.all(Radius.circular(AppRadius.pill));
 
   /// Small square-ish affordances: leading icon tiles, thumbnails, inline
@@ -80,10 +82,10 @@ class AppShape {
   static const BorderRadius dialog = BorderRadius.all(Radius.circular(AppRadius.xxl));
 
   /// The one expressive shape in the system: the primary Fetch/Download
-  /// action. Rounder than any other control so it is unmistakably the
-  /// thing to press — but deliberately short of half its own height, so it
-  /// stays a distinctly shaped button rather than collapsing into a pill.
-  static const BorderRadius hero = BorderRadius.all(Radius.circular(20));
+  /// action and the link field it belongs to. Fully round, matching the
+  /// floating navigation bar, so the screen's main controls share one
+  /// shape and are unmistakably the things to press.
+  static const BorderRadius hero = BorderRadius.all(Radius.circular(AppRadius.pill));
 
   /// The download progress bar. Softened but not fully rounded — a pill
   /// track reads as decorative, a slightly squared one reads as a

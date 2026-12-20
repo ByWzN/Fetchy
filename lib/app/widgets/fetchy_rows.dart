@@ -12,9 +12,9 @@ import 'fetchy_surface.dart';
 /// Diagnostics row is one of these, which is what keeps their spacing and
 /// type identical.
 ///
-/// Subtitles are deliberately capped at two lines: a settings row is a
-/// summary and a doorway, and anything that needs more than two lines to
-/// explain belongs on the screen behind it.
+/// Subtitles are shown in full, wrapping onto as many lines as they need:
+/// a description cut off with "…" is a sentence the user cannot finish.
+/// Keeping them short is the copy's job, not the row's.
 class FetchyListRow extends StatelessWidget {
   const FetchyListRow({
     super.key,
@@ -26,7 +26,7 @@ class FetchyListRow extends StatelessWidget {
     this.showChevron = false,
     this.destructive = false,
     this.enabled = true,
-    this.subtitleMaxLines = 2,
+    this.subtitleMaxLines,
     this.titleTextDirection,
   });
 
@@ -42,7 +42,9 @@ class FetchyListRow extends StatelessWidget {
 
   final bool destructive;
   final bool enabled;
-  final int subtitleMaxLines;
+  /// Caps the subtitle, for the rare row whose subtitle is data that may run
+  /// long (a path, a URL) rather than a description. Null shows all of it.
+  final int? subtitleMaxLines;
 
   /// Forces the title's direction — used for rows whose title is a domain
   /// or a URL, which must stay left-to-right even in Arabic.
@@ -89,7 +91,7 @@ class FetchyListRow extends StatelessWidget {
                   Text(
                     subtitle!,
                     maxLines: subtitleMaxLines,
-                    overflow: TextOverflow.ellipsis,
+                    overflow: subtitleMaxLines == null ? null : TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -345,16 +347,17 @@ class FetchyEmptyState extends StatelessWidget {
         Container(
           width: 68,
           height: 68,
+          // Round and brand-tinted, like the leading icons in every list.
           decoration: BoxDecoration(
-            color: tokens.surfaceSunken,
-            borderRadius: BorderRadius.circular(24),
+            color: tokens.surfaceSelected,
+            shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
           child: glyph ??
               Icon(
                 icon ?? Icons.inbox_rounded,
                 size: 30,
-                color: colorScheme.onSurfaceVariant,
+                color: tokens.onSurfaceSelected,
               ),
         ),
         const SizedBox(height: AppSpacing.lg),

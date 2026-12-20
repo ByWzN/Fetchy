@@ -278,6 +278,23 @@ void main() {
       expect(selected, isNull);
     });
 
+    test('7c. the universal build is chosen over a per-architecture one', () {
+      final GithubReleaseAsset? selected = UpdateService.selectApkAsset(
+        <GithubReleaseAsset>[
+          _asset('fetchy-1.0.0-arm64-v8a.apk'),
+          _asset('fetchy-1.0.0-universal.apk'),
+        ],
+      );
+      expect(selected!.name, 'fetchy-1.0.0-universal.apk');
+    });
+
+    test('7d. a release with a single, unlabelled APK still updates', () {
+      final GithubReleaseAsset? selected = UpdateService.selectApkAsset(
+        <GithubReleaseAsset>[_asset('fetchy-1.0.0.apk')],
+      );
+      expect(selected!.name, 'fetchy-1.0.0.apk');
+    });
+
     test('8. a release whose tag cannot be parsed is reported, not offered', () {
       final UpdateCheckOutcome outcome = evaluateWith(
         release: _release(tag: 'nightly-build'),

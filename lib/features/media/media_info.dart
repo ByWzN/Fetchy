@@ -137,6 +137,7 @@ class MediaInfo {
     this.subtitles = const <MediaSubtitleTrack>[],
     this.automaticCaptions = const <MediaSubtitleTrack>[],
     this.playlistIndex,
+    this.extractionToken,
   });
 
   final String sourceUrl;
@@ -180,6 +181,18 @@ class MediaInfo {
   /// follows and is never persisted to history.
   final int? playlistIndex;
 
+  /// Opaque handle to the native extraction this media info came from.
+  ///
+  /// Handed back when the user presses Download so the download can start
+  /// from that extraction instead of running the whole ~5 s extraction again.
+  /// It carries no data itself — the extracted info (which can include request
+  /// cookies) stays in native memory and never crosses into Dart.
+  ///
+  /// Scoped to the process that produced it: never persisted (not to History,
+  /// not to a job's resume request). A stale or unknown token is harmless; the
+  /// download just extracts from the URL as it always did.
+  final String? extractionToken;
+
   static MediaInfo fromMap(Map<Object?, Object?> map) {
     final Object? rawFormats = map['formats'];
     final List<MediaFormat> formats = rawFormats is List
@@ -210,6 +223,7 @@ class MediaInfo {
       subtitles: _subtitleListFrom(map['subtitles']),
       automaticCaptions: _subtitleListFrom(map['automaticCaptions']),
       playlistIndex: (map['playlistIndex'] as num?)?.toInt(),
+      extractionToken: map['extractionToken'] as String?,
     );
   }
 

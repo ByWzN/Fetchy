@@ -6,6 +6,13 @@
          download, or check for its own updates without it. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Downloads continue while Fetchy is in the background, so the work
+         runs under a foreground service. dataSync is the documented type for
+         a user-initiated transfer of this shape; shortService is capped at a
+         few minutes and a large video routinely exceeds it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <!-- In-app update only. This permission does not install anything by
          itself: it lets Fetchy *ask* Android to open the package installer,
          which the user must then confirm. Android still enforces its own
@@ -31,15 +38,26 @@
     <!-- Required from Android 13 to show the "link copied" quick action.
          Requested at runtime, only when Notification mode is chosen. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Only used when the user selects the Floating dot action style and
-         grants "display over other apps" from Settings. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- PARKED with Quick Fetch (QuickFetchAvailability.isAvailable = false):
+         SYSTEM_ALERT_WINDOW, for the Floating dot action style, is not
+         declared while the feature is unavailable. Add it back, together with
+         the accessibility service below, when Quick Fetch ships:
 
+         <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+         Overlay checks simply report "not allowed" without it. -->
+
+    <!-- Backup stays on for settings and history; sessions, sign-in WebView
+         data, engine-version state and partial downloads are excluded. Two
+         files, because Android 12+ reads only dataExtractionRules and
+         Android 11 and below only fullBackupContent — see the files. -->
     <application
         android:label="Fetchy"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:extractNativeLibs="true">
+        android:extractNativeLibs="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -58,6 +76,32 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+        </activity>
+
+        <!-- The Sharesheet target. Deliberately NOT MainActivity: a shared
+             link opens a compact Fetchy panel over the app the user was in,
+             rather than launching Fetchy's normal shell.
+
+             singleTask + excludeFromRecents keep it transient: a second share
+             replaces the panel instead of stacking another, and it never
+             appears as its own Recents entry. Its own taskAffinity keeps it
+             in a separate task from MainActivity, so the panel can never
+             leave Fetchy's normal UI on the back stack.
+
+             Deliberately NOT android:noHistory — that finishes the Activity
+             the moment it stops being visible, which would tear the panel
+             down (and its progress UI) if the user glanced at another app
+             mid-download. Dismissal is explicit instead: the scrim, the
+             close action, or back. -->
+        <activity
+            android:name=".share.ShareActivity"
+            android:exported="true"
+            android:theme="@style/ShareDialogTheme"
+            android:launchMode="singleTask"
+            android:taskAffinity=".share"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -76,11 +120,17 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/NormalTheme" />
 
-        <!-- Quick Fetch background copy-event detector.
-             BIND_ACCESSIBILITY_SERVICE is held by the system, which is what
-             makes this exported=true safe and required: only the platform may
-             bind it. It never reads the clipboard and cannot read the screen
-             (canRetrieveWindowContent=false in its config). -->
+        <!-- PARKED with Quick Fetch (QuickFetchAvailability.isAvailable = false).
+
+             The Quick Fetch accessibility service is NOT declared while the
+             feature is unavailable. Google Play Protect's Enhanced Fraud
+             Protection blocks installs of sideloaded apps that declare an
+             accessibility service, whether or not it is ever enabled, and
+             Fetchy ships as an APK outside Play, so declaring it blocked
+             installs for a feature nobody could use. Restore this element
+             (and SYSTEM_ALERT_WINDOW above) when Quick Fetch ships, and expect
+             that warning to come back with it:
+
         <service
             android:name=".quickfetch.QuickFetchAccessibilityService"
             android:exported="true"
@@ -93,6 +143,18 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/quick_fetch_accessibility_service" />
         </service>
+        -->
+
+        <!-- Keeps the process alive and foreground-priority for as long as a
+             download is running. Runs no download logic of its own — the work
+             stays on the process-scoped engine (see DownloadRegistry). Not
+             exported: only Fetchy's own code and its own notification action
+             ever start it. -->
+        <service
+            android:name=".download.DownloadService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- Handles the notification's Dismiss action. Not exported: only
              Fetchy's own PendingIntent triggers it. -->

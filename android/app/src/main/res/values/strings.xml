@@ -34,4 +34,56 @@
     <!-- System share-sheet chooser titles (FileActionHandler). -->
     <string name="file_action_open_with">Open with</string>
     <string name="file_action_share_media">Share media</string>
+
+    <!-- Download notifications. Deliberately plain and short: a notification
+         shows only a state and a title the user already chose to download,
+         never a URL, cookie, session value, or header. -->
+    <string name="app_display_name">Fetchy</string>
+    <string name="download_channel_progress">Downloads</string>
+    <string name="download_channel_progress_desc">Shows progress while Fetchy is downloading.</string>
+    <string name="download_channel_result">Download results</string>
+    <string name="download_channel_result_desc">Tells you when a download finishes or fails.</string>
+    <string name="download_notification_multi">%1$d downloads in progress</string>
+    <string name="download_notification_complete">Download complete</string>
+    <string name="download_notification_failed">Download failed</string>
+    <string name="download_notification_canceled">Download cancelled</string>
+    <string name="download_notification_downloading">Downloading</string>
+    <string name="download_failure_processing">Couldn\'t process the file</string>
+    <string name="download_failure_storage">Couldn\'t save the file</string>
+    <string name="download_failure_network">Connection problem</string>
+    <string name="download_failure_blocked">Blocked by the website</string>
+    <string name="download_failure_generic">Open Fetchy to see why</string>
+    <string name="download_action_cancel">Cancel</string>
+    <string name="download_action_pause">Pause</string>
+    <string name="download_action_continue">Continue</string>
+    <string name="download_notification_paused">Download paused</string>
+    <string name="download_notification_paused_multi">%1$d downloads paused</string>
+    <string name="download_notification_paused_count">%1$d paused</string>
+    <string name="download_notification_paused_detail">Nothing downloaded so far is lost. Tap Continue to pick up where you left off.</string>
+    <string name="download_notification_interrupted">Download interrupted</string>
+    <string name="download_notification_interrupted_resumable">Fetchy closed before this finished. Tap Continue to pick up where it stopped.</string>
+    <string name="download_notification_interrupted_restart">Fetchy closed before this finished. Open Fetchy to start it again.</string>
+    <string name="download_action_open">Open Fetchy</string>
+    <string name="download_notification_summary_idle">Fetchy</string>
+    <string name="download_notification_resume_unavailable">Open Fetchy to start this download again.</string>
+    <string name="download_notification_cleanup">Finishing up…</string>
+    <string name="download_notification_starting">Starting…</string>
+    <string name="download_notification_converting">Converting audio…</string>
+    <string name="download_notification_finishing">Finishing up…</string>
+    <string name="download_notification_paused_short">Paused</string>
+    <string name="download_notification_paused_at">Paused at %1$d%%</string>
+    <string name="download_notification_percent">%1$d%%</string>
+    <string name="download_notification_resume_unavailable_title">Can\'t continue from here</string>
+    <plurals name="download_eta_seconds">
+        <item quantity="one">%d sec left</item>
+        <item quantity="other">%d secs left</item>
+    </plurals>
+    <plurals name="download_eta_minutes">
+        <item quantity="one">%d min left</item>
+        <item quantity="other">%d mins left</item>
+    </plurals>
+    <plurals name="download_eta_hours">
+        <item quantity="one">%d hr left</item>
+        <item quantity="other">%d hrs left</item>
+    </plurals>
 </resources>

@@ -5,6 +5,7 @@ import '../../../../app/theme/fetchy_tokens.dart';
 import '../../../../app/widgets/fetchy_surface.dart';
 import '../../../../core/platform/file_action_service.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../media/presentation/widgets/media_thumbnail.dart';
 import '../../format_helpers.dart';
 import '../../history_entry.dart';
 
@@ -48,7 +49,7 @@ class HistoryListTile extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Row(
         children: <Widget>[
-          _Thumbnail(url: entry.thumbnailUrl, isAudio: isAudio),
+          MediaThumbnail(url: entry.thumbnailUrl, isAudio: isAudio),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -104,61 +105,6 @@ class HistoryListTile extends StatelessWidget {
             size: 20,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.url, required this.isAudio});
-
-  final String? url;
-  final bool isAudio;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final FetchyTokens tokens = FetchyTokens.of(context);
-
-    final Widget placeholder = Center(
-      child: Icon(
-        isAudio ? Icons.audiotrack_rounded : Icons.movie_outlined,
-        color: colorScheme.onSurfaceVariant,
-        size: 22,
-      ),
-    );
-
-    return ClipRRect(
-      borderRadius: AppShape.control,
-      child: Container(
-        width: 54,
-        height: 54,
-        color: tokens.surfaceSunken,
-        child: url == null
-            ? placeholder
-            : Image.network(
-                url!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => placeholder,
-                loadingBuilder:
-                    (
-                      BuildContext context,
-                      Widget child,
-                      ImageChunkEvent? progress,
-                    ) {
-                      if (progress == null) return child;
-                      return Center(
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      );
-                    },
-              ),
       ),
     );
   }

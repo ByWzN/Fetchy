@@ -156,9 +156,9 @@ class FetchyCard extends StatelessWidget {
 
 /// A caption above a group of content.
 ///
-/// Small, tracked out, and always in `onSurfaceVariant` — a signpost, not
-/// a heading. Every section label in the app routes through this so they
-/// are all identical and none of them competes with the content below.
+/// Small and in the brand colour — a signpost, not a heading, but one that
+/// carries the accent so a long settings screen is easy to scan. Every
+/// section label in the app routes through this so they are all identical.
 class FetchySectionHeader extends StatelessWidget {
   const FetchySectionHeader({
     super.key,
@@ -166,8 +166,8 @@ class FetchySectionHeader extends StatelessWidget {
     this.icon,
     this.trailing,
     this.padding = const EdgeInsetsDirectional.only(
-      start: AppSpacing.xs,
-      bottom: AppSpacing.sm,
+      start: AppSpacing.lg,
+      bottom: AppSpacing.sm + 2,
       end: AppSpacing.xs,
     ),
   });
@@ -184,7 +184,7 @@ class FetchySectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color labelColor = theme.colorScheme.onSurfaceVariant;
+    final Color labelColor = theme.colorScheme.primary;
     final TextStyle style = AppTypography.sectionCaption(
       theme.textTheme,
     ).copyWith(color: labelColor);
@@ -205,11 +205,13 @@ class FetchySectionHeader extends StatelessWidget {
   }
 }
 
-/// A group of rows rendered as one raised surface with hairlines between
-/// them — the shape every settings-style list uses.
+/// A group of rows, each on its own tile, stacked with a hairline gap.
 ///
-/// The hairlines are inset from the leading edge so they read as row
-/// separators rather than as a table grid.
+/// The shape every settings-style list uses. The group's outer corners are
+/// fully rounded and the corners where two tiles meet are tight, so the
+/// tiles read as one connected block while each row is its own surface —
+/// the grouped-list style of current Android, in place of one card cut up
+/// by divider lines.
 class FetchyGroup extends StatelessWidget {
   const FetchyGroup({
     super.key,
@@ -217,7 +219,6 @@ class FetchyGroup extends StatelessWidget {
     this.title,
     this.icon,
     this.trailing,
-    this.dividerIndent = 60,
   });
 
   final List<Widget> children;
@@ -225,32 +226,59 @@ class FetchyGroup extends StatelessWidget {
   final IconData? icon;
   final Widget? trailing;
 
-  /// How far the hairline is inset from the leading edge, so it starts
-  /// past the rows' leading icons.
-  final double dividerIndent;
+  /// The gap between two tiles.
+  static const double gap = 3;
+
+  /// The tile shape for position [index] of [count]: round where it is an
+  /// edge of the group, tight where it meets a neighbour.
+  static BorderRadius tileRadius(int index, int count) {
+    const Radius outer = Radius.circular(AppRadius.lg);
+    const Radius inner = Radius.circular(AppRadius.xxs);
+    final bool first = index == 0;
+    final bool last = index == count - 1;
+    return BorderRadius.only(
+      topLeft: first ? outer : inner,
+      topRight: first ? outer : inner,
+      bottomLeft: last ? outer : inner,
+      bottomRight: last ? outer : inner,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final FetchyTokens tokens = FetchyTokens.of(context);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         if (title != null)
           FetchySectionHeader(title: title!, icon: icon, trailing: trailing),
-        FetchySurface(
+        // One soft shadow under the whole block on light, rather than one
+        // per tile, which would pile up in the gaps.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.lg)),
+            boxShadow: isDark
+                ? const <BoxShadow>[]
+                : <BoxShadow>[
+                    BoxShadow(
+                      color: tokens.shadow.withValues(alpha: 0.04),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+          ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               for (int i = 0; i < children.length; i++) ...<Widget>[
-                if (i > 0)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: dividerIndent,
-                    endIndent: 0,
-                    color: tokens.hairline,
-                  ),
-                children[i],
+                if (i > 0) const SizedBox(height: gap),
+                FetchySurface(
+                  borderRadius: tileRadius(i, children.length),
+                  elevated: false,
+                  child: children[i],
+                ),
               ],
             ],
           ),
@@ -407,16 +435,17 @@ class FetchyScaffold extends StatelessWidget {
   }
 }
 
-/// A small rounded tile holding a leading icon, used at the start of a
-/// settings-style row. Tonal by default; [emphasis] switches it to the
-/// brand tint for the one or two rows per screen that deserve it.
+/// A round tile holding a leading icon, used at the start of a
+/// settings-style row. Brand-tinted by default so a list of rows carries
+/// the accent; [emphasis] fills it with the primary colour for the one or
+/// two rows per screen that deserve it.
 class FetchyLeadingIcon extends StatelessWidget {
   const FetchyLeadingIcon({
     super.key,
     required this.icon,
     this.emphasis = false,
     this.destructive = false,
-    this.size = 38,
+    this.size = 40,
   });
 
   final IconData icon;
@@ -432,16 +461,13 @@ class FetchyLeadingIcon extends StatelessWidget {
     final (Color background, Color foreground) = destructive
         ? (colorScheme.errorContainer, colorScheme.onErrorContainer)
         : emphasis
-        ? (tokens.surfaceSelected, tokens.onSurfaceSelected)
-        : (tokens.surfaceSunken, colorScheme.onSurfaceVariant);
+        ? (colorScheme.primary, colorScheme.onPrimary)
+        : (tokens.surfaceSelected, tokens.onSurfaceSelected);
 
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: AppShape.chip,
-      ),
+      decoration: BoxDecoration(color: background, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Icon(icon, size: size * 0.5, color: foreground),
     );

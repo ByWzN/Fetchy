@@ -164,16 +164,12 @@ class SessionConnectCapabilities {
     this.easyReason,
     required this.advanced,
     this.advancedReason,
-    required this.expert,
-    this.expertReason,
   });
 
   final bool easy;
   final String? easyReason;
   final bool advanced;
   final String? advancedReason;
-  final bool expert;
-  final String? expertReason;
 
   static SessionConnectCapabilities fromMap(Map<Object?, Object?> map) {
     return SessionConnectCapabilities(
@@ -181,8 +177,6 @@ class SessionConnectCapabilities {
       easyReason: map['easyReason'] as String?,
       advanced: map['advanced'] as bool? ?? false,
       advancedReason: map['advancedReason'] as String?,
-      expert: map['expert'] as bool? ?? false,
-      expertReason: map['expertReason'] as String?,
     );
   }
 }

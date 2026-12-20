@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: ^3.12.0
@@ -33,14 +33,9 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-
   # Lightweight local key-value persistence, used for theme preference,
   # settings, and local download history. No database, no server.
   shared_preferences: ^2.5.5
-  simple_icons: ^16.23.0
 
   # Required by the generated localizations (flutter gen-l10n).
   intl: ^0.20.2
@@ -71,9 +66,31 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Only what the app loads at runtime is bundled. The rest of
+  # assets/fetchy_motion/ and assets/icon/ is source artwork (the launcher
+  # icon, the splash and the logotype are generated from it) and stays in the
+  # repository without shipping in the APK.
   assets:
-    - assets/fetchy_motion/
-    - assets/icon/
+    - assets/icon/hook.png
+    - assets/icon/hook_light.png
+    # The logotype Home shows, made from the app icon's art by the same
+    # generator as the launch screen's splash_icon.
+    - assets/brand/
+    # The SIL Open Font License the slogan fonts below are distributed under.
+    - assets/fonts/Comfortaa-OFL.txt
+    - assets/fonts/ReemKufi-OFL.txt
+
+  # The Home slogan's faces, bundled as files (no package): Comfortaa, a
+  # rounded face, for Latin, and Reem Kufi, a geometric Kufi, for Arabic,
+  # which Comfortaa has no letters for. Both are variable fonts; the slogan
+  # picks its weight on the 'wght' axis.
+  fonts:
+    - family: FetchySlogan
+      fonts:
+        - asset: assets/fonts/Comfortaa-Variable.ttf
+    - family: FetchySloganArabic
+      fonts:
+        - asset: assets/fonts/ReemKufi-Variable.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

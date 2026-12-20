@@ -25,6 +25,10 @@ String extractionCategoryTitle(ExtractionFailureKind kind, AppLocalizations stri
       return strings.errorTitleNetworkError;
     case ExtractionFailureKind.unsupported:
       return strings.errorTitleUnsupported;
+    case ExtractionFailureKind.collectionLink:
+      return strings.errorTitleCollectionLink;
+    case ExtractionFailureKind.timedOut:
+      return strings.errorTitleTimedOut;
     case ExtractionFailureKind.extractorError:
       return strings.errorTitleExtractorError;
     case ExtractionFailureKind.unknown:
@@ -68,6 +72,10 @@ String extractionMessageFor(
       return platform == 'TikTok'
           ? strings.errorMessageUnsupportedTikTok
           : strings.errorMessageUnsupportedWithSubject(subject);
+    case ExtractionFailureKind.collectionLink:
+      return strings.errorMessageCollectionLink;
+    case ExtractionFailureKind.timedOut:
+      return strings.errorMessageTimedOut;
     case ExtractionFailureKind.extractorError:
       return strings.errorMessageExtractor;
     case ExtractionFailureKind.unknown:
@@ -127,6 +135,16 @@ List<String> extractionPossibleReasons(
       ];
     case ExtractionFailureKind.unsupported:
       return <String>[strings.errorReasonUnsupported1];
+    case ExtractionFailureKind.collectionLink:
+      return <String>[
+        strings.errorReasonCollectionLink1,
+        strings.errorReasonCollectionLink2,
+      ];
+    case ExtractionFailureKind.timedOut:
+      return <String>[
+        strings.errorReasonTimedOut1,
+        strings.errorReasonTimedOut2(subject),
+      ];
     case ExtractionFailureKind.extractorError:
       return <String>[
         strings.errorReasonExtractor1(subject),
@@ -168,6 +186,10 @@ String extractionKnownLimitation(ExtractionFailureKind kind, AppLocalizations st
       return strings.errorLimitationNetwork;
     case ExtractionFailureKind.unsupported:
       return strings.errorLimitationUnsupported;
+    case ExtractionFailureKind.collectionLink:
+      return strings.errorLimitationCollectionLink;
+    case ExtractionFailureKind.timedOut:
+      return strings.errorLimitationTimedOut;
     case ExtractionFailureKind.extractorError:
       return strings.errorLimitationExtractor;
     case ExtractionFailureKind.unknown:
@@ -192,6 +214,8 @@ bool extractionMayHaveUpstreamIssue(ExtractionFailureKind kind) {
     case ExtractionFailureKind.sessionInvalid:
     case ExtractionFailureKind.platformRestricted:
     case ExtractionFailureKind.networkError:
+    case ExtractionFailureKind.collectionLink:
+    case ExtractionFailureKind.timedOut:
     case ExtractionFailureKind.unknown:
       return false;
   }

@@ -3,25 +3,22 @@ import 'package:flutter/material.dart';
 import '../localization/localization_config.dart';
 import 'app_settings_service.dart';
 
-/// App-wide language override. [AppLanguageMode.system] (the default) keeps
-/// the device language as the source of truth — [locale] then returns null,
-/// so `MaterialApp`'s own `localeResolutionCallback`
-/// (`LocalizationConfig.resolveLocale`) resolves it exactly as if this
-/// controller didn't exist. Picking English or Arabic explicitly overrides
-/// that and is persisted the same way [ThemeController] persists the theme.
+/// App-wide language. There is no "follow the system" choice: until the
+/// user picks English or Arabic, the app starts in the device language
+/// (resolved by `LocalizationConfig.resolveLocale`, so any Arabic locale
+/// gives Arabic and anything else English). A pick is persisted the same
+/// way [ThemeController] persists the theme.
 class LocaleController extends ChangeNotifier {
   LocaleController({AppSettingsService? settings})
     : _settings = settings ?? AppSettingsService.instance;
 
   final AppSettingsService _settings;
 
-  AppLanguageMode _mode = AppLanguageMode.system;
+  AppLanguageMode _mode = deviceMode();
   AppLanguageMode get mode => _mode;
 
-  Locale? get locale {
+  Locale get locale {
     switch (_mode) {
-      case AppLanguageMode.system:
-        return null;
       case AppLanguageMode.english:
         return LocalizationConfig.english;
       case AppLanguageMode.arabic:
@@ -29,8 +26,19 @@ class LocaleController extends ChangeNotifier {
     }
   }
 
+  /// The language the device is using right now, as one Fetchy supports.
+  static AppLanguageMode deviceMode() {
+    final Locale resolved = LocalizationConfig.resolveLocale(
+      WidgetsBinding.instance.platformDispatcher.locale,
+      LocalizationConfig.supportedLocales,
+    );
+    return resolved == LocalizationConfig.arabic
+        ? AppLanguageMode.arabic
+        : AppLanguageMode.english;
+  }
+
   Future<void> load() async {
-    _mode = await _settings.loadLanguageMode();
+    _mode = await _settings.loadLanguageMode() ?? deviceMode();
     notifyListeners();
   }
 

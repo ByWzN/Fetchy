@@ -1,3 +1,4 @@
+import '../diagnostics/app_log.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -183,18 +184,34 @@ class UpdateService {
   /// asset must both end in `.apk` and match
   /// [UpdateConfig.apkAssetPattern] to be considered, so a source archive
   /// can never be selected.
+  ///
+  /// A release can carry more than one build: the universal APK, which runs
+  /// on every supported device, and smaller per-architecture ones (for
+  /// example arm64-v8a only) for people downloading by hand. The updater
+  /// always takes the universal one when it is there, so it can never install
+  /// a build this device's processor cannot run.
   @visibleForTesting
   static GithubReleaseAsset? selectApkAsset(List<GithubReleaseAsset> assets) {
-    for (final GithubReleaseAsset asset in assets) {
-      if (!asset.looksLikeApk) continue;
-      if (!UpdateConfig.apkAssetPattern.hasMatch(asset.name)) continue;
-      return asset;
+    final List<GithubReleaseAsset> apks = assets
+        .where(
+          (GithubReleaseAsset asset) =>
+              asset.looksLikeApk && UpdateConfig.apkAssetPattern.hasMatch(asset.name),
+        )
+        .toList(growable: false);
+    for (final GithubReleaseAsset asset in apks) {
+      if (UpdateConfig.universalApkPattern.hasMatch(asset.name)) return asset;
     }
-    return null;
+    return apks.isEmpty ? null : apks.first;
   }
 
   UpdateCheckOutcome _remember(UpdateCheckOutcome outcome) {
     latestOutcome.value = outcome;
+    if (outcome is UpdateCheckFailed) {
+      AppLog.instance.warning(
+        LogSource.appUpdate,
+        "Couldn't check for app updates (${outcome.reason.name})",
+      );
+    }
     return outcome;
   }
 

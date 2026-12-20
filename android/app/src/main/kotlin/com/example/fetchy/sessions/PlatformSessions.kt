@@ -2,6 +2,7 @@
 package com.example.fetchy.sessions
 
 import android.net.Uri
+import com.example.fetchy.domains.DomainMatcher
 
 /// The platforms Connected Accounts/Sessions supports. Kept separate from
 /// Quick Fetch's own platform list and from the download-error mapper's
@@ -21,16 +22,31 @@ enum class SessionPlatform(val id: String, val displayName: String) {
         /// stored session is even relevant to a given extraction/download
         /// request. Returns null for anything not one of the four
         /// supported platforms, which means no session is ever attached.
-        fun fromUrl(url: String): SessionPlatform? {
-            val host = Uri.parse(url).host?.lowercase() ?: return null
-            return when {
-                host.endsWith("youtube.com") || host == "youtu.be" -> YOUTUBE
-                host.endsWith("tiktok.com") -> TIKTOK
-                host.endsWith("twitter.com") || host.endsWith("x.com") -> X
-                host.endsWith("instagram.com") -> INSTAGRAM
-                else -> null
+        fun fromUrl(url: String): SessionPlatform? = fromHost(Uri.parse(url).host)
+
+        /// The platform a host belongs to: the exact domain or a genuine
+        /// subdomain of it, through the same [DomainMatcher] every other
+        /// domain check here uses.
+        ///
+        /// It used to be a bare `endsWith`, so "fox.com" and "netflix.com"
+        /// counted as X: the X session was written to a temporary file for
+        /// them, and a custom cookie entry for such a host was never
+        /// consulted, because this returning a platform is what skips the
+        /// custom store.
+        fun fromHost(host: String?): SessionPlatform? {
+            val candidate = host?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+            return entries.firstOrNull { platform ->
+                HOST_DOMAINS.getValue(platform).any { DomainMatcher.matches(candidate, it) }
             }
         }
+
+        /// The registered domains a platform's media URLs are served from.
+        private val HOST_DOMAINS: Map<SessionPlatform, List<String>> = mapOf(
+            YOUTUBE to listOf("youtube.com", "youtu.be"),
+            TIKTOK to listOf("tiktok.com"),
+            X to listOf("x.com", "twitter.com"),
+            INSTAGRAM to listOf("instagram.com"),
+        )
     }
 }
 

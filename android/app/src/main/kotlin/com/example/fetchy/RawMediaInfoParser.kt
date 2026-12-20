@@ -30,15 +30,20 @@ object RawMediaInfoParser {
     /// [EngineChannelHandler.executeRuntimeVersionCheck] already handles
     /// them for `--version`.
     fun parseMediaInfoPayload(rawStdout: String, sourceUrl: String): Map<String, Any?> {
-        val jsonLine = rawStdout
-            .trim()
-            .lineSequence()
-            .lastOrNull { it.isNotBlank() }
-            ?: ""
-
-        val json = JSONObject(jsonLine)
+        val json = JSONObject(previewedEntryJsonLine(rawStdout))
         return mediaInfoPayload(json, sourceUrl)
     }
+
+    /// The single `--dump-json` line the preview is built from — for a
+    /// multi-entry URL, the entry the user is actually looking at.
+    ///
+    /// Shared with the download-reuse cache so the info dict a download reuses
+    /// is, by construction, the exact one that was previewed.
+    fun previewedEntryJsonLine(rawStdout: String): String = rawStdout
+        .trim()
+        .lineSequence()
+        .lastOrNull { it.isNotBlank() }
+        ?: ""
 
     private fun mediaInfoPayload(json: JSONObject, sourceUrl: String): Map<String, Any?> {
         val title = json.stringOrNull("title") ?: json.stringOrNull("fulltitle")

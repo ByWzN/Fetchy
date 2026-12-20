@@ -38,7 +38,11 @@ class AppColors {
   // or the theme tokens.
   static const Color primaryNavy = brandNavy;
   static const Color primaryDeep = Color(0xFF0B4FD8);
-  static const Color primary = Color(0xFF0B62E4);
+  /// The light theme's primary: the same sky-blue hue as the dark theme's
+  /// [primaryCyan], deepened only as far as white text and a white page
+  /// need for contrast (5.3:1). It used to be a saturated royal blue that,
+  /// next to dark mode's sky blue, read as purple.
+  static const Color primary = Color(0xFF0270B3);
   static const Color primaryLight = Color(0xFF60A5FA);
   static const Color primarySky = brandSky;
   static const Color primaryCyan = Color(0xFF38BDF8);
@@ -64,21 +68,16 @@ class AppColors {
     Color(0xFF3B82F6),
   ];
 
-  /// The primary button's fill.
+  /// The primary button's fill, identical in light and dark so the main
+  /// action is the same colour whichever theme is on.
   ///
   /// Deliberately *not* [brandGradient]. The brand ramp starts at
   /// [brandCyan], which is a near-white cyan — beautiful in the wordmark,
   /// but across a full-width button it lights up the whole leading half and
-  /// reads as glare rather than as colour. These ramps keep the same
+  /// reads as glare rather than as colour. This ramp keeps the same
   /// cyan-into-blue reading over a narrower, deeper range, so the button
   /// looks solid instead of shiny.
-  static const List<Color> buttonGradientLight = <Color>[
-    Color(0xFF2091CE),
-    Color(0xFF1770DF),
-    Color(0xFF1152CE),
-  ];
-
-  static const List<Color> buttonGradientDark = <Color>[
+  static const List<Color> buttonGradient = <Color>[
     Color(0xFF2F9BCE),
     Color(0xFF2B78D6),
     Color(0xFF2F5FC8),
@@ -92,8 +91,8 @@ class AppColors {
   /// pale track, however good it looks on a large button.
   static const List<Color> progressGradientLight = <Color>[
     Color(0xFF0B84B8),
-    Color(0xFF0C71D4),
-    Color(0xFF0B55DE),
+    Color(0xFF1979CC),
+    Color(0xFF1C6FC4),
   ];
 
   // --------------------------------------------------------- Semantics

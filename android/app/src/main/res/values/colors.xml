@@ -10,4 +10,10 @@
          FetchyPageBackground, so the moment Flutter takes over there is no
          visible step between the launch screen and the first frame. -->
     <color name="launch_screen_background">#F7FAFE</color>
+
+    <!-- Both launch colours by name, for the splash themes Fetchy selects
+         itself when the in-app theme differs from the system's (Android 13+,
+         see MainActivity.setLaunchTheme). -->
+    <color name="launch_screen_background_light">#F7FAFE</color>
+    <color name="launch_screen_background_dark">#0A1220</color>
 </resources>

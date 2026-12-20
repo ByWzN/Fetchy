@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Backup and transfer rules for Android 12 (API 31) and above. These replace
+    backup_rules.xml there, and — unlike the older format — distinguish cloud
+    backup from device-to-device transfer, so both are listed explicitly. A
+    transfer to a new phone carries no more of the old phone's Keystore keys
+    than a cloud backup does, so the same data is excluded from each.
+
+    See backup_rules.xml for what each entry is and why it is excluded; the
+    lists must stay identical (BackupRulesTest).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="fetchy_sessions_secure.xml" />
+        <exclude domain="sharedpref" path="fetchy_custom_cookies_secure.xml" />
+        <exclude domain="sharedpref" path="fetchy_session_store_health.xml" />
+        <exclude domain="root" path="app_webview/" />
+        <exclude domain="sharedpref" path="youtubedl-android.xml" />
+        <exclude domain="sharedpref" path="fetchy_resume_requests.xml" />
+        <exclude domain="external" path="downloads/" />
+        <exclude domain="file" path="downloads/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="fetchy_sessions_secure.xml" />
+        <exclude domain="sharedpref" path="fetchy_custom_cookies_secure.xml" />
+        <exclude domain="sharedpref" path="fetchy_session_store_health.xml" />
+        <exclude domain="root" path="app_webview/" />
+        <exclude domain="sharedpref" path="youtubedl-android.xml" />
+        <exclude domain="sharedpref" path="fetchy_resume_requests.xml" />
+        <exclude domain="external" path="downloads/" />
+        <exclude domain="file" path="downloads/" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,12 +1,15 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// User-selectable theme mode, persisted locally.
-enum AppThemeMode { system, light, dark }
+/// User-selectable theme, persisted locally.
+///
+/// Deliberately two choices, not three. Until the user picks one, the
+/// device's theme decides — see [ThemeController].
+enum AppThemeMode { light, dark }
 
-/// User-selectable language override, persisted locally. [system] (the
-/// default) means the device language remains the source of truth — see
-/// [LocaleController] and `LocalizationConfig.resolveLocale`.
-enum AppLanguageMode { system, english, arabic }
+/// User-selectable language, persisted locally. Until the user picks one,
+/// the device language decides — see [LocaleController] and
+/// `LocalizationConfig.resolveLocale`.
+enum AppLanguageMode { english, arabic }
 
 /// Small local key-value persistence for app-wide preferences (appearance,
 /// Quick Fetch, history toggle). Backed by [SharedPreferences] — no
@@ -22,10 +25,16 @@ class AppSettingsService {
   static const String _languageModeKey = 'fetchy.settings.languageMode';
   static const String _quickFetchKey = 'fetchy.settings.quickFetchEnabled';
   static const String _historyEnabledKey = 'fetchy.settings.historyEnabled';
+  static const String _clipboardDetectionKey =
+      'fetchy.settings.clipboardDetectionEnabled';
   static const String _sessionWarningAckKey =
       'fetchy.settings.sessionWarningAcknowledged';
+  static const String _conversionNoticeDismissedKey =
+      'fetchy.settings.conversionNoticeDismissed';
 
-  Future<AppThemeMode> loadThemeMode() async {
+  /// The user's pick, or null if they have not made one. A value saved by
+  /// an older version as "system" counts as no pick.
+  Future<AppThemeMode?> loadThemeMode() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String? raw = prefs.getString(_themeModeKey);
     return _themeModeFrom(raw);
@@ -36,7 +45,9 @@ class AppSettingsService {
     await prefs.setString(_themeModeKey, mode.name);
   }
 
-  Future<AppLanguageMode> loadLanguageMode() async {
+  /// The user's pick, or null if they have not made one, as for
+  /// [loadThemeMode].
+  Future<AppLanguageMode?> loadLanguageMode() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String? raw = prefs.getString(_languageModeKey);
     return _languageModeFrom(raw);
@@ -55,6 +66,18 @@ class AppSettingsService {
   Future<void> saveQuickFetchEnabled(bool enabled) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_quickFetchKey, enabled);
+  }
+
+  /// Whether Home fills the link field from a link copied before Fetchy was
+  /// opened. On by default.
+  Future<bool> loadClipboardDetectionEnabled() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_clipboardDetectionKey) ?? true;
+  }
+
+  Future<void> saveClipboardDetectionEnabled(bool enabled) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_clipboardDetectionKey, enabled);
   }
 
   Future<bool> loadHistoryEnabled() async {
@@ -80,25 +103,38 @@ class AppSettingsService {
     await prefs.setBool(_sessionWarningAckKey, acknowledged);
   }
 
-  static AppThemeMode _themeModeFrom(String? raw) {
+  /// Whether the user ticked "Don't show this again" on the note that an
+  /// audio conversion (MP3) takes longer. Until then it shows each time MP3
+  /// is picked.
+  Future<bool> loadConversionNoticeDismissed() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_conversionNoticeDismissedKey) ?? false;
+  }
+
+  Future<void> saveConversionNoticeDismissed(bool dismissed) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_conversionNoticeDismissedKey, dismissed);
+  }
+
+  static AppThemeMode? _themeModeFrom(String? raw) {
     switch (raw) {
       case 'light':
         return AppThemeMode.light;
       case 'dark':
         return AppThemeMode.dark;
       default:
-        return AppThemeMode.system;
+        return null;
     }
   }
 
-  static AppLanguageMode _languageModeFrom(String? raw) {
+  static AppLanguageMode? _languageModeFrom(String? raw) {
     switch (raw) {
       case 'english':
         return AppLanguageMode.english;
       case 'arabic':
         return AppLanguageMode.arabic;
       default:
-        return AppLanguageMode.system;
+        return null;
     }
   }
 }

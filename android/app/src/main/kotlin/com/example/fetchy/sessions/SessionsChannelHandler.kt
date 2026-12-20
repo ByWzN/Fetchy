@@ -5,12 +5,15 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import com.example.fetchy.domains.DomainNormalizer
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.ExecutorService
 
 /// Backs the "app.fetchy/sessions" channel: Connected Accounts/Sessions.
 ///
@@ -33,8 +36,7 @@ import io.flutter.plugin.common.MethodChannel
 ///    hand a session back to Fetchy (a Custom Tab runs in the browser's
 ///    own sandboxed process), and this handler does not claim otherwise.
 ///
-/// Expert (root-assisted browser import) is reported unavailable — see
-/// [capabilities]. Session cookies are wired into actual extraction/
+/// Session cookies are wired into actual extraction/
 /// download requests in [com.example.fetchy.EngineChannelHandler], not
 /// here; this handler only manages the encrypted local store, the system
 /// file picker, the Easy Connect launch, and session export.
@@ -59,12 +61,73 @@ class SessionsChannelHandler(
     private var pendingExportResult: MethodChannel.Result? = null
     private var pendingExportPlatform: SessionPlatform? = null
 
+    /// Where store reads and writes run. Opening the encrypted store goes
+    /// through Android Keystore and decrypts its keysets, which can take
+    /// hundreds of milliseconds the first time — and Home asks for the
+    /// session list as the app starts. On the main thread that held up the
+    /// first frame and the launch screen's exit with it. One thread for the
+    /// whole process — see [SessionStoreExecutor] — so store operations still
+    /// happen in the order they were asked for, and a handler built for each
+    /// share-panel open no longer leaves a thread behind.
+    private val storeExecutor: ExecutorService = SessionStoreExecutor.executor
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    init {
+        // A WebView clear that failed earlier — the provider unavailable at
+        // the time — is finished the next time sessions are reachable. The
+        // flag is read off the main thread, since this runs while the app is
+        // starting; the clear itself has to run on it.
+        storeExecutor.execute {
+            if (SessionStoreHealth.isWebViewClearPending(appContext)) {
+                mainHandler.post { WebViewSessionCookies.clear(appContext) }
+            }
+        }
+    }
+
+    /// A rejected import's reason, as the channel error's details, so the app
+    /// can say what was wrong rather than only that something was.
+    private fun reasonOf(invalid: InvalidCookieFileException): Map<String, String>? =
+        invalid.reason?.let { mapOf("reason" to it) }
+
+    /// Runs [work] on [storeExecutor] and replies on the main thread, as the
+    /// channel requires.
+    private fun offMainThread(result: MethodChannel.Result, work: () -> Any?) {
+        storeExecutor.execute {
+            val outcome = runCatching(work)
+            mainHandler.post {
+                outcome.fold(
+                    onSuccess = { result.success(it) },
+                    onFailure = { failure ->
+                        if (failure is SessionStoreUnavailableException) {
+                            storeUnavailable(result)
+                        } else {
+                            Log.e(TAG, "session store call failed: ${failure.javaClass.simpleName}")
+                            result.error(ERROR_STORE_FAILED, "The session store could not be read.", null)
+                        }
+                    },
+                )
+            }
+        }
+    }
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             METHOD_GET_CAPABILITIES -> result.success(capabilities())
 
-            METHOD_LIST_SESSIONS ->
-                result.success(store.listSessions().map(::toMap))
+            METHOD_LIST_SESSIONS -> offMainThread(result) {
+                store.listSessions().map(::toMap)
+            }
+
+            METHOD_GET_STORE_HEALTH -> offMainThread(result) {
+                // Opening both stores is what establishes their state for this
+                // process; their contents are not needed here.
+                store.listSessions()
+                customCookieStore.listRecords()
+                SessionStoreHealth.current(
+                    appContext,
+                    listOf(PlatformSessionStore.PREFS_FILE_NAME, CustomCookieStore.PREFS_FILE_NAME),
+                ).wire
+            }
 
             METHOD_PICK_AND_IMPORT_COOKIES_FILE -> {
                 val platform = platformArgOrError(call, result) ?: return
@@ -91,7 +154,7 @@ class SessionsChannelHandler(
                     result.error(ERROR_UNKNOWN_STATUS, "Unknown status: $statusName", null)
                     return
                 }
-                result.success(toMap(store.recordValidation(platform, status)))
+                offMainThread(result) { toMap(store.recordValidation(platform, status)) }
             }
 
             METHOD_EXPORT_SESSION -> {
@@ -101,14 +164,23 @@ class SessionsChannelHandler(
 
             METHOD_REMOVE_SESSION -> {
                 val platform = platformArgOrError(call, result) ?: return
-                store.removeSession(platform)
-                result.success(null)
+                // Disconnect forgets the sign-in everywhere Fetchy kept it,
+                // including the WebView's own copy from signing in — cleared
+                // even if the encrypted store cannot be read right now.
+                WebViewSessionCookies.clear(appContext)
+                try {
+                    store.removeSession(platform)
+                    result.success(null)
+                } catch (unavailable: SessionStoreUnavailableException) {
+                    storeUnavailable(result)
+                }
             }
 
             // --------------------------------- General Cookie Manager (custom sites)
 
-            METHOD_LIST_CUSTOM_COOKIE_SITES ->
-                result.success(customCookieStore.listRecords().map(::toCustomMap))
+            METHOD_LIST_CUSTOM_COOKIE_SITES -> offMainThread(result) {
+                customCookieStore.listRecords().map(::toCustomMap)
+            }
 
             METHOD_PICK_AND_IMPORT_CUSTOM_COOKIES_FILE -> {
                 val domain = domainArgOrError(call, result) ?: return
@@ -121,7 +193,9 @@ class SessionsChannelHandler(
                 try {
                     result.success(toCustomMap(customCookieStore.importCookies(domain, text)))
                 } catch (invalid: InvalidCookieFileException) {
-                    result.error(ERROR_INVALID_COOKIE_FILE, invalid.message, null)
+                    result.error(ERROR_INVALID_COOKIE_FILE, invalid.message, reasonOf(invalid))
+                } catch (unavailable: SessionStoreUnavailableException) {
+                    storeUnavailable(result)
                 } catch (throwable: Throwable) {
                     Log.e(TAG, "custom cookie text import failed", throwable)
                     result.error(
@@ -134,8 +208,12 @@ class SessionsChannelHandler(
 
             METHOD_REMOVE_CUSTOM_COOKIE_SITE -> {
                 val domain = domainArgOrError(call, result) ?: return
-                customCookieStore.removeDomain(domain)
-                result.success(null)
+                try {
+                    customCookieStore.removeDomain(domain)
+                    result.success(null)
+                } catch (unavailable: SessionStoreUnavailableException) {
+                    storeUnavailable(result)
+                }
             }
 
             else -> result.notImplemented()
@@ -187,7 +265,9 @@ class SessionsChannelHandler(
             val record = customCookieStore.importCookies(domain, text)
             pendingResult.success(toCustomMap(record))
         } catch (invalid: InvalidCookieFileException) {
-            pendingResult.error(ERROR_INVALID_COOKIE_FILE, invalid.message, null)
+            pendingResult.error(ERROR_INVALID_COOKIE_FILE, invalid.message, reasonOf(invalid))
+        } catch (unavailable: SessionStoreUnavailableException) {
+            storeUnavailable(pendingResult)
         } catch (throwable: Throwable) {
             Log.e(TAG, "custom cookie file import failed", throwable)
             pendingResult.error(
@@ -260,7 +340,9 @@ class SessionsChannelHandler(
             val record = store.importCookies(platform, text)
             pendingResult.success(toMap(record))
         } catch (invalid: InvalidCookieFileException) {
-            pendingResult.error(ERROR_INVALID_COOKIE_FILE, invalid.message, null)
+            pendingResult.error(ERROR_INVALID_COOKIE_FILE, invalid.message, reasonOf(invalid))
+        } catch (unavailable: SessionStoreUnavailableException) {
+            storeUnavailable(pendingResult)
         } catch (throwable: Throwable) {
             Log.e(TAG, "cookie import failed", throwable)
             pendingResult.error(
@@ -305,7 +387,12 @@ class SessionsChannelHandler(
             return
         }
 
-        val text = store.exportCookiesText(platform)
+        val text = try {
+            store.exportCookiesText(platform)
+        } catch (unavailable: SessionStoreUnavailableException) {
+            storeUnavailable(pendingResult)
+            return
+        }
         if (text == null) {
             pendingResult.error(ERROR_UNKNOWN_PLATFORM, "No session to export.", null)
             return
@@ -497,11 +584,17 @@ class SessionsChannelHandler(
         "easyReason" to "Sign in securely using your browser.",
         "advanced" to true,
         "advancedReason" to null,
-        "expert" to false,
-        "expertReason" to "Android doesn't provide a safe, supported way for Fetchy to read " +
-            "another app's browser session data. Advanced cookie import is the supported way " +
-            "to bring in a session.",
     )
+
+    /// The store could not be read, and nothing was changed. Reported with
+    /// its own code, so the app can say so instead of a generic failure.
+    private fun storeUnavailable(result: MethodChannel.Result) {
+        result.error(
+            ERROR_STORE_UNAVAILABLE,
+            "Saved sign-ins can't be read right now. Downloads still work without them.",
+            null,
+        )
+    }
 
     private fun toMap(record: PlatformSessionRecord): Map<String, Any?> = mapOf(
         "platform" to record.platform.id,
@@ -516,6 +609,7 @@ class SessionsChannelHandler(
 
         private const val METHOD_GET_CAPABILITIES = "getCapabilities"
         private const val METHOD_LIST_SESSIONS = "listSessions"
+        private const val METHOD_GET_STORE_HEALTH = "getSessionStoreHealth"
         private const val METHOD_PICK_AND_IMPORT_COOKIES_FILE = "pickAndImportCookiesFile"
         private const val METHOD_OPEN_BROWSER_LOGIN = "openBrowserLogin"
         private const val METHOD_RECORD_VALIDATION_RESULT = "recordValidationResult"
@@ -539,6 +633,8 @@ class SessionsChannelHandler(
         private const val ERROR_INVALID_COOKIE_FILE = "invalid_cookie_file"
         private const val ERROR_IMPORT_FAILED = "import_failed"
         private const val ERROR_INVALID_DOMAIN = "invalid_domain"
+        private const val ERROR_STORE_UNAVAILABLE = "store_unavailable"
+        private const val ERROR_STORE_FAILED = "store_failed"
 
         private const val REQUEST_CODE_PICK_COOKIES_FILE = 5301
         private const val REQUEST_CODE_EASY_CONNECT = 5302

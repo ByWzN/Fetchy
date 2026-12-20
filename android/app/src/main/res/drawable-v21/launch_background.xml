@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fetchy branded native launch background: icon centered, "Fetchy"
-     wordmark pinned near the bottom; see drawable/launch_background.xml. -->
+<!-- Fetchy's launch screen before Android 12, where this drawable is the
+     whole of it: the theme's page colour with the brand lockup (hook and
+     wordmark together, with its halo) centred — the same splash_icon the
+     Android 12+ system splash shows, so every version opens the same way. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_screen_background" />
     <item>
         <bitmap
             android:gravity="center"
             android:src="@drawable/splash_icon" />
-    </item>
-    <item android:bottom="64dp">
-        <bitmap
-            android:gravity="bottom|center_horizontal"
-            android:src="@drawable/splash_branding" />
     </item>
 </layer-list>

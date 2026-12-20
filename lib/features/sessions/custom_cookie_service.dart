@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../../core/platform/platform_channels.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'custom_cookie_site.dart';
-import 'session_service.dart' show InvalidCookieFileError;
+import 'session_service.dart' show InvalidCookieFileError, invalidCookiesMessage;
 
 /// The Dart-side gateway to the native General Cookie Manager (arbitrary
 /// custom-site cookies) — the same "app.fetchy/sessions" channel and the
@@ -44,7 +44,7 @@ class CustomCookieService {
       if (result == null) return null; // user canceled
       return CustomCookieSite.fromMap(result);
     } on PlatformException catch (error) {
-      throw _mapError(error, strings);
+      throw _mapError(error, strings, domain);
     }
   }
 
@@ -66,7 +66,7 @@ class CustomCookieService {
           );
       return CustomCookieSite.fromMap(result ?? const <Object?, Object?>{});
     } on PlatformException catch (error) {
-      throw _mapError(error, strings);
+      throw _mapError(error, strings, domain);
     }
   }
 
@@ -80,12 +80,19 @@ class CustomCookieService {
   /// Native error messages here are English-only diagnostic prose (see
   /// `SessionsChannelHandler.kt`), so the code — not [error.message] — is
   /// what decides which localized text the user actually sees.
-  Exception _mapError(PlatformException error, AppLocalizations strings) {
+  Exception _mapError(PlatformException error, AppLocalizations strings, String domain) {
     if (error.code == 'invalid_domain') {
       return InvalidCookieFileError(strings.watchedDomainsInvalidDomain);
     }
     if (error.code == 'invalid_cookie_file') {
-      return InvalidCookieFileError(strings.sessionsCustomCookieInvalid);
+      return InvalidCookieFileError(
+        invalidCookiesMessage(
+          error,
+          strings,
+          site: domain,
+          fallback: strings.sessionsCustomCookieInvalid,
+        ),
+      );
     }
     return error;
   }

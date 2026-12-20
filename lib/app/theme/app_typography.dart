@@ -119,11 +119,11 @@ class AppTypography {
   );
 
   /// The style for a section caption ("APPEARANCE", "Recent downloads").
-  /// Small, medium-weight, opened tracking, and always painted in
-  /// `onSurfaceVariant` by [FetchySectionHeader] — a caption is a signpost,
-  /// not a heading, so it never competes with the content under it.
+  /// Label-sized and bold, painted in the primary colour by
+  /// [FetchySectionHeader] — a caption is a signpost, not a heading, so it
+  /// stays small enough never to compete with the content under it.
   static TextStyle sectionCaption(TextTheme text) =>
-      text.labelMedium!.copyWith(letterSpacing: 0.6, fontWeight: FontWeight.w600);
+      text.labelLarge!.copyWith(letterSpacing: 0.1, fontWeight: FontWeight.w700);
 
   /// Tabular-ish numerals for figures that change in place (percentages,
   /// byte counts) so the surrounding layout does not jitter as digits

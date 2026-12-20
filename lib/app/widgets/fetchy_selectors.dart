@@ -70,7 +70,7 @@ class FetchySegmented<T> extends StatelessWidget {
           padding: const EdgeInsets.all(trackPadding),
           decoration: BoxDecoration(
             color: tokens.surfaceSunken,
-            borderRadius: AppShape.group,
+            borderRadius: AppShape.tag,
           ),
           child: Stack(
             children: <Widget>[
@@ -86,7 +86,7 @@ class FetchySegmented<T> extends StatelessWidget {
                     color: enabled
                         ? tokens.surfaceSelected
                         : tokens.surfaceSelected.withValues(alpha: 0.4),
-                    borderRadius: AppShape.control,
+                    borderRadius: AppShape.tag,
                   ),
                 ),
               ),
@@ -149,7 +149,7 @@ class _SegmentLabel<T> extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppShape.control,
+        borderRadius: AppShape.tag,
         child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -364,10 +364,10 @@ class FetchySelectorRow extends StatelessWidget {
                   borderRadius: AppShape.chip,
                 ),
                 constraints: const BoxConstraints(maxWidth: 170),
+                // Wraps rather than trailing off: the value is what the
+                // user chose, and a cut-off choice is no confirmation.
                 child: Text(
                   value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

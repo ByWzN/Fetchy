@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Backup rules for Android 11 (API 30) and below, where they govern both
+    cloud backup and device-to-device transfer. Android 12 and above read
+    data_extraction_rules.xml instead; the two lists must stay identical —
+    BackupRulesTest checks that they do.
+
+    Everything else — settings, history, Quick Fetch preferences — is still
+    backed up as before. Only data that is secret, or that is meaningless or
+    harmful once separated from this device, is excluded:
+
+    * fetchy_sessions_secure / fetchy_custom_cookies_secure: the encrypted
+      sign-in sessions, together with the keysets that encrypt them, which
+      live in the same files. The key that unlocks those keysets is in Android
+      Keystore and is never backed up, so restored copies could never be
+      decrypted — and an undecryptable store is what broke fetching on a
+      restored device.
+    * fetchy_session_store_health: flags about this device's stores.
+    * app_webview/: the sign-in WebView's data directory, which holds its
+      cookie jar in plaintext.
+    * youtubedl-android: the engine library's record of the yt-dlp version it
+      installed. The binary itself lives in the never-backed-up no_backup
+      directory, so restoring the record without it made the library call
+      its old bundled engine "up to date".
+    * fetchy_resume_requests and the downloads/ staging area: saved
+      continuation requests and the partial files they point to. Only
+      meaningful together, on this device, and the partials can be far larger
+      than a backup allows.
+      The staging area is getExternalFilesDir(null)/downloads ("external"),
+      or filesDir/downloads ("file") when external storage is unavailable,
+      so both are listed.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="fetchy_sessions_secure.xml" />
+    <exclude domain="sharedpref" path="fetchy_custom_cookies_secure.xml" />
+    <exclude domain="sharedpref" path="fetchy_session_store_health.xml" />
+    <exclude domain="root" path="app_webview/" />
+    <exclude domain="sharedpref" path="youtubedl-android.xml" />
+    <exclude domain="sharedpref" path="fetchy_resume_requests.xml" />
+    <exclude domain="external" path="downloads/" />
+    <exclude domain="file" path="downloads/" />
+</full-backup-content>

@@ -6,6 +6,34 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// The ABIs this project ships. All three by default — a normal or universal
+// build is unaffected, and nothing is permanently dropped.
+//
+// A single build can narrow this, without editing anything, by supplying the
+// `fetchyAbi` Gradle property (comma-separated values are accepted). Pass it
+// to Gradle directly; `flutter build apk` does not forward `-P` flags, and the
+// ORG_GRADLE_PROJECT_fetchyAbi environment variable did not reach the build
+// through it either (the 1.0.0 arm64 APK came out with all three ABIs). The
+// arm64-v8a-only release APK is built with, from android/:
+//
+//   ./gradlew :app:assembleRelease -PfetchyAbi=arm64-v8a -Ptarget-platform=android-arm64
+//
+// Output: build/app/outputs/apk/release/app-release.apk. Check the result
+// with `aapt2 dump badging` (native-code must list arm64-v8a alone).
+//
+// This exists because `--target-platform android-arm64` only narrows
+// Flutter's own libflutter.so/libapp.so; the native payloads that come from
+// dependency AARs (FFmpeg, Python, QuickJS) are packaged according to
+// abiFilters, so without this they ship for every listed ABI regardless.
+val defaultAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+val supportedAbis: List<String> =
+    (project.findProperty("fetchyAbi") as String?)
+        ?.split(',')
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.takeIf { it.isNotEmpty() }
+        ?: defaultAbis
+
 // Release signing credentials, kept out of version control (android/.gitignore
 // excludes both key.properties and *.jks). Android permanently ties an app's
 // identity to its signing key: an update signed with a different key is
@@ -38,11 +66,7 @@ android {
         versionName = flutter.versionName
 
         ndk {
-            abiFilters += listOf(
-                "arm64-v8a",
-                "armeabi-v7a",
-                "x86_64"
-            )
+            abiFilters += supportedAbis
         }
     }
 
@@ -62,6 +86,18 @@ android {
                 "**/libffmpeg.zip.so",
                 "**/libpython.zip.so"
             )
+
+            // When a single build narrows the ABI set (see supportedAbis),
+            // drop the others here. defaultConfig.ndk.abiFilters does not
+            // filter native libraries that arrive from dependency AARs —
+            // FFmpeg, Python and QuickJS all do — so they survive the
+            // jniLibs merge and only packaging excludes remove them.
+            //
+            // With no override this subtraction is empty, so an ordinary
+            // build packages all three ABIs exactly as before.
+            (defaultAbis - supportedAbis.toSet()).forEach { abi ->
+                excludes += "lib/$abi/**"
+            }
         }
     }
 
@@ -79,6 +115,12 @@ android {
                 keyPassword = keystoreProperties.getProperty("keyPassword")
             }
         }
+    }
+
+    // Unit tests touch android.util.Log in failure paths only; returning
+    // defaults keeps those paths testable instead of throwing "not mocked".
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
 
     buildTypes {
@@ -103,6 +145,12 @@ kotlin {
 
 dependencies {
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
+
+    // JVM unit tests only (src/test) — never packaged into the APK. org.json
+    // is the real implementation: the android.jar used for unit tests only
+    // carries stubs, and the extraction-reuse rules parse info dicts with it.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 
     // LGPL-3.0, arm64-v8a only. Merge is unavailable on other ABIs;
     // direct and audio-only downloads remain supported there.

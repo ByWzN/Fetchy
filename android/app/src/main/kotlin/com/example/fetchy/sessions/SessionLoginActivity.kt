@@ -201,7 +201,18 @@ class SessionLoginActivity : Activity() {
             if (rows.isEmpty()) return // nothing usable yet; keep waiting
 
             val text = NetscapeCookieFile.serialize(rows)
-            PlatformSessionStore(applicationContext).importCookies(platform, text)
+
+            // Saved first, and only then the WebView's own copy of the sign-in
+            // cleared: it is a second, unencrypted and unfiltered copy that
+            // would otherwise outlive both this screen and Disconnect. If the
+            // save fails, nothing is cleared and the capture keeps trying.
+            SessionCapture.persistThenClear(
+                persist = {
+                    PlatformSessionStore(applicationContext).importCookies(platform, text)
+                    true
+                },
+                clear = { WebViewSessionCookies.clear(applicationContext) },
+            )
 
             completed = true
             setResult(RESULT_OK)

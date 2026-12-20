@@ -13,6 +13,27 @@
 
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@color/fetchy_icon_background</item>
+        <item name="android:windowBackground">@color/launch_screen_background</item>
+    </style>
+
+    <!-- The Android Sharesheet target (ShareActivity). Translucent and
+         non-fullscreen so the app the user shared from stays visible behind
+         Fetchy's compact panel, which Flutter draws itself. Paired with
+         FlutterActivity's BackgroundMode.transparent; no overlay permission
+         and no window hacks are involved. -->
+    <style name="ShareDialogTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <!-- Dimmed by the window manager, not by Flutter. The window is
+             otherwise fully transparent, so before Flutter paints its first
+             frame (engine start, Dart startup, first layout) nothing at all
+             was visible and the share tap looked ignored. A window-level dim
+             appears as soon as the window is shown, well before that frame.
+             Flutter's own scrim is transparent to avoid dimming twice. -->
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.6</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
     </style>
 </resources>

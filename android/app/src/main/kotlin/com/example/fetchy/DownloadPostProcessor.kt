@@ -328,7 +328,7 @@ object DownloadPostProcessor {
     /// reference) because this project's own build.gradle.kts already sets
     /// `packaging.jniLibs.useLegacyPackaging = true`, and yt-dlp's own
     /// merge step already depends on that being true.
-    private fun resolveFfmpegExecutable(context: Context): File? {
+    internal fun resolveFfmpegExecutable(context: Context): File? {
         val candidate = File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so")
         return if (candidate.exists()) candidate else null
     }
@@ -346,7 +346,7 @@ object DownloadPostProcessor {
     /// Both are always present by the time this runs: performEngineWarmup()
     /// already calls YoutubeDL.init() and FFmpeg.init() before any download
     /// can start.
-    private fun ffmpegLibraryPath(context: Context): String {
+    internal fun ffmpegLibraryPath(context: Context): String {
         val packagesDir = File(context.noBackupFilesDir, "youtubedl-android/packages")
         val pythonLib = File(packagesDir, "python/usr/lib").absolutePath
         val ffmpegLib = File(packagesDir, "ffmpeg/usr/lib").absolutePath

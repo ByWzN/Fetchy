@@ -72,6 +72,22 @@ class FileActionService {
     }
   }
 
+  /// Shares [text] through the system share sheet. False when nothing could
+  /// take it.
+  Future<bool> shareText(String text, {String? subject}) async {
+    try {
+      return await _channel.invokeMethod<bool>('shareText', <String, Object?>{
+            'text': text,
+            'subject': subject,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// Opens an http(s) link in the user's browser — used for the upstream
   /// yt-dlp/youtubedl-android/FFmpeg resource links in Technical
   /// information. A plain system Intent, same pattern as [openFile]/

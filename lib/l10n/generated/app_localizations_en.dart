@@ -126,6 +126,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fetching => 'Getting media info...';
 
   @override
+  String get fetched => 'Fetched';
+
+  @override
   String get fetchFailed => 'Couldn\'t fetch this link';
 
   @override
@@ -184,8 +187,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadOptionsSaved => 'Your options have been saved.';
 
   @override
-  String get homeTagline =>
-      'Paste any link and Fetchy will bring you the media.';
+  String get homeSlogan => 'You bring the link.\nFetchy brings the media.';
 
   @override
   String get downloadStarting => 'Starting download...';
@@ -275,11 +277,56 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String downloadsActiveTitle(int count) {
+    return 'Downloading $count';
+  }
+
+  @override
+  String get downloadsInterruptedTitle => 'Downloads';
+
+  @override
+  String get downloadInterrupted => 'Download interrupted';
+
+  @override
+  String get downloadStartOver => 'Start over';
+
+  @override
+  String get downloadDismiss => 'Dismiss';
+
+  @override
+  String get downloadAlreadyRunning => 'This is already downloading.';
+
+  @override
+  String get downloadPause => 'Pause';
+
+  @override
+  String get downloadPaused => 'Paused';
+
+  @override
+  String get downloadContinue => 'Continue';
+
+  @override
+  String get downloadResuming => 'Resuming…';
+
+  @override
+  String get downloadResumeFailed => 'Couldn\'t resume this download.';
+
+  @override
+  String get downloadDownloading => 'Downloading';
+
+  @override
+  String get downloadQueued => 'Queued';
+
+  @override
+  String get downloadOptionsLockedWhileDownloading =>
+      'A download is already running. Cancel it to change these options.';
+
+  @override
   String get downloadOptionsTitle => 'Download Options';
 
   @override
   String get downloadOptionsAudioSubtitle =>
-      'Optionally override the song title, artist, and album metadata for this download.';
+      'Optionally set the song title, artist and album.';
 
   @override
   String get downloadOptionsVideoSubtitle =>
@@ -367,6 +414,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qualityPickerLabel => 'Quality';
 
   @override
+  String get videoCodecLabel => 'Video Codec';
+
+  @override
+  String get dynamicRangeLabel => 'Dynamic Range';
+
+  @override
   String get subtitlesLabel => 'Subtitles';
 
   @override
@@ -437,6 +490,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get engineBundledInfo => 'yt-dlp (bundled) via youtubedl-android';
+
+  @override
+  String get engineUpdateDeferredForDownloads =>
+      'Downloads are in progress. Pause or finish them, then check again.';
+
+  @override
+  String get sessionsStoreResetNotice =>
+      'Saved sign-ins couldn\'t be read on this device and were cleared. Reconnect any account you use.';
+
+  @override
+  String get sessionsStoreUnavailableNotice =>
+      'Saved sign-ins can\'t be read right now. Downloads that don\'t need an account still work. Try again later, or reconnect.';
 
   @override
   String get engineCheckForUpdates => 'Check for updates';
@@ -708,6 +773,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Everything else works as usual: paste a link on the Home screen, or share a link to Fetchy from any app.';
 
   @override
+  String get incomingNoLinkFound => 'No link found.';
+
+  @override
+  String get incomingUnsupportedLink =>
+      'This link isn\'t supported by Fetchy yet.';
+
+  @override
+  String get incomingPreparingMedia => 'Preparing media…';
+
+  @override
+  String get clipboardBannerTitle => 'Link added from your clipboard';
+
+  @override
+  String get clipboardBannerBody =>
+      'Fetchy found a link you copied and put it in the field below.';
+
+  @override
+  String get shareSheetTitle => 'Fetchy';
+
+  @override
+  String get shareClose => 'Close';
+
+  @override
   String get watchedDomainsEditTitle => 'Edit watched sites';
 
   @override
@@ -755,9 +843,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeLabel => 'Theme';
 
   @override
-  String get themeSystem => 'System';
-
-  @override
   String get themeLight => 'Light';
 
   @override
@@ -780,10 +865,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectedAccountsSubtitle =>
-      'Optional: connect a platform session for account-required content.';
+      'Optional sign-in for content that needs an account.';
 
   @override
   String get sectionHistory => 'History';
+
+  @override
+  String get clipboardDetectionTitle => 'Detect copied links';
+
+  @override
+  String get clipboardDetectionSubtitle =>
+      'Fill in a link you copied when you open Fetchy.';
 
   @override
   String get historySaveEnabled => 'Save download history';
@@ -795,15 +887,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyClearAction => 'Clear history';
 
   @override
-  String get sectionAdvanced => 'Advanced';
-
-  @override
-  String get rootFeaturesTitle => 'Root Features';
-
-  @override
-  String get rootFeaturesComingSoon => 'Coming soon, not available yet.';
-
-  @override
   String get sectionDiagnostics => 'Diagnostics';
 
   @override
@@ -811,7 +894,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get technicalInformationSubtitle =>
-      'Known platform limitations, developer information, and what to do when a download fails.';
+      'Known limitations, the app log and developer details.';
 
   @override
   String get sectionAbout => 'About';
@@ -833,7 +916,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagnosticsLimitationsBody =>
-      'A download can fail for a few reasons:\n1. The site needs you to be signed in.\n2. The content is restricted.\n3. The site is temporarily blocking requests like this.\n4. This type of content isn\'t fully supported yet.\n\nSigning in or adding cookies can help sometimes, but it won\'t make every video downloadable.';
+      'A download can fail for a few reasons:\n1. The site needs you to be signed in.\n2. The content is restricted.\n3. The site is temporarily blocking requests like this.\n4. This type of content isn\'t fully supported yet.\n\nSigning in or adding cookies can help sometimes, but it won\'t make every video downloadable.\n\nA connected account can also make fetching slower on some sites, YouTube included. If fetching feels slow and you don\'t need the account for that video, removing it from Connected accounts can help.';
 
   @override
   String get diagnosticsDeveloperInfoTitle => 'Developer information';
@@ -966,6 +1049,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTitleUnknown => 'Something went wrong';
 
   @override
+  String get errorTitleCollectionLink => 'This is a channel or playlist';
+
+  @override
+  String get errorTitleTimedOut => 'This took too long';
+
+  @override
   String get errorReasonAuthRequired1 =>
       'This content may require you to be signed in.';
 
@@ -1073,6 +1162,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Signing in or adding cookies could help, but not always.';
 
   @override
+  String get errorReasonCollectionLink1 =>
+      'Channel, profile and playlist links point to many videos at once.';
+
+  @override
+  String get errorReasonCollectionLink2 =>
+      'Fetchy downloads one video or post at a time.';
+
+  @override
+  String get errorReasonTimedOut1 => 'Your connection may be slow or unstable.';
+
+  @override
+  String errorReasonTimedOut2(String subject) {
+    return '$subject may be responding slowly right now.';
+  }
+
+  @override
   String get errorLimitationAuthRequired =>
       'The extractor requires an authenticated session for this content and none is attached.';
 
@@ -1111,6 +1216,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorLimitationUnknown =>
       'The failure text did not match any recognized category.';
+
+  @override
+  String get errorLimitationCollectionLink =>
+      'The link resolves to a list of other pages (a channel, profile or playlist), not to media.';
+
+  @override
+  String get errorLimitationTimedOut =>
+      'Extraction passed Fetchy\'s 90-second limit, so the yt-dlp process was stopped.';
 
   @override
   String get errorMessageAuthRequiredGeneric =>
@@ -1176,6 +1289,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong while fetching this media.';
 
   @override
+  String get errorMessageCollectionLink =>
+      'This link opens a channel or playlist. Open the video you want and share that link instead.';
+
+  @override
+  String get errorMessageTimedOut =>
+      'This took too long, so Fetchy stopped. Check your connection and try again.';
+
+  @override
   String get errorSubjectFallback => 'The platform';
 
   @override
@@ -1195,7 +1316,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionsPrivacyNotice =>
-      'Fetchy is offline first. Your sessions are stored locally on this device. Fetchy does not upload your sessions to a Fetchy server.\n\nA connected session may help with account-required content, but it cannot bypass every platform restriction.';
+      'Fetchy is offline first. Your sessions are stored locally on this device. Fetchy does not upload your sessions to a Fetchy server.\n\nA connected session may help with account-required content, but it cannot bypass every platform restriction.\n\nA connected account can also make fetching slower. On YouTube, for example, a fetch made with your account has to pass an extra check on your phone first, which can add several seconds.';
 
   @override
   String get sessionsPlatformsSection => 'Platforms';
@@ -1249,10 +1370,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionsPasteCookiesHelp =>
-      'Paste the contents of a Netscape-format cookies.txt export, the same format browser cookie-export extensions produce.';
+      'Paste a cookies.txt export (Netscape format), the kind cookie-export browser extensions produce: one cookie per line, 7 fields separated by tabs or spaces.';
 
   @override
-  String get sessionsCookieFileHint => '# Netscape HTTP Cookie File\n...';
+  String get sessionsCookieFileHint =>
+      '# Netscape HTTP Cookie File\n.example.com  TRUE  /  TRUE  1924992000  name  value';
 
   @override
   String sessionsSessionConnectedMessage(String platform) {
@@ -1351,7 +1473,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionsOpenInBrowserSubtitle =>
-      'Opens X in your regular browser, for convenience only. This doesn\'t import a session into Fetchy. Use Import cookies.txt above for that.';
+      'Opens X in your browser only. To use your X account in Fetchy, import cookies.txt above.';
 
   @override
   String get sessionsSignInBrowserTitle => 'Sign in using your browser';
@@ -1375,15 +1497,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sessionsImportCookiesFileSubtitle =>
       'For advanced users: import a cookies.txt export.';
-
-  @override
-  String get sessionsRootAssistedTitle =>
-      'Root-assisted browser/session import';
-
-  @override
-  String sessionsRootAssistedSubtitle(String platform) {
-    return 'Fetchy doesn\'t decrypt Chrome or other browser databases directly. That needs specialized, device-specific tools Fetchy can\'t safely automate. If you\'ve used a root tool to extract a cookie file for $platform, convert it to cookies.txt format and bring it in with \'Import cookies / session file\' above. It\'s the same path either way.';
-  }
 
   @override
   String get sessionsTestConnectionTileTitle => 'Test connection';
@@ -1707,78 +1820,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyLinkCopied => 'Link copied.';
 
   @override
-  String get rootFeaturesPageTitle => 'Advanced / Root Features';
-
-  @override
-  String get rootFeaturesComingSoonTag => 'COMING SOON';
-
-  @override
-  String get rootFeaturesDescription =>
-      'Root-assisted features are planned for a future release. This build doesn\'t check for root, request root access, or run any root command. Fetchy behaves like a normal app without root.';
-
-  @override
-  String get rootFeaturesSectionTitle => 'Root features';
-
-  @override
-  String get rootFeaturesBrowserImportTitle => 'Browser session import helper';
-
-  @override
-  String get rootFeaturesBrowserImportReason =>
-      'this is deliberate, not a gap to close later. Modern Chrome/Chromium stores cookies in an encrypted database tied to the Android Keystore. Decrypting it isn\'t something Fetchy can do safely or reliably on its own, even with root access, and getting it wrong risks corrupting a real browser\'s data.';
-
-  @override
-  String get rootFeaturesDiagnosticsTitle => 'Advanced diagnostics';
-
-  @override
-  String get rootFeaturesDiagnosticsReason =>
-      'Not implemented. No specific diagnostic data has been scoped yet.';
-
-  @override
-  String get rootFeaturesFileAccessTitle => 'Optional file access improvements';
-
-  @override
-  String get rootFeaturesFileAccessReason =>
-      'Not implemented. Normal Android storage access (SAF/MediaStore) already covers what Fetchy needs, so nothing currently requires this.';
-
-  @override
-  String get rootFeaturesSessionImportTitle => 'Root-assisted session import';
-
-  @override
-  String get rootFeaturesSessionImportReason =>
-      'it reuses the same Advanced cookies.txt import already available in Connected Accounts. Extract a cookie file with an external root tool, convert it to cookies.txt format, and import it there. No dedicated in-app extraction is planned.';
-
-  @override
-  String rootFeaturesNotBuiltYet(String reason) {
-    return 'Not built yet. $reason';
-  }
-
-  @override
-  String get rootFeaturesAccessDescription =>
-      'Root access gives Fetchy elevated access to files on this device.\n\nOnly enable this if you understand and trust the feature. Fetchy will use root only for the selected advanced operation.';
-
-  @override
-  String get rootFeaturesEnableButton => 'Enable root features';
-
-  @override
-  String get rootFeaturesEnableConfirmTitle => 'Enable root features?';
-
-  @override
-  String get rootFeaturesBypassNotice =>
-      'Root access may provide additional local access, but it does not guarantee bypassing platform anti-bot protection, authentication requirements, DRM, or server-side restrictions.';
-
-  @override
-  String get rootStatusAvailable => 'Root: available';
-
-  @override
-  String get rootStatusUnavailable => 'Root: not available on this device';
-
-  @override
-  String get rootStatusDenied => 'Root: access denied';
-
-  @override
-  String get rootStatusUnknown => 'Root: not checked yet';
-
-  @override
   String get updatesTitle => 'Updates';
 
   @override
@@ -1947,4 +1988,150 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updatesPrivacyNote =>
       'Checking for updates contacts GitHub only. No account, session, clipboard, or download history is ever sent.';
+
+  @override
+  String get appLogTitle => 'App log';
+
+  @override
+  String get appLogSubtitle =>
+      'Errors and events Fetchy recorded, with details';
+
+  @override
+  String appLogCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+      zero: 'Nothing recorded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appLogFilterAll => 'All';
+
+  @override
+  String get appLogFilterErrors => 'Errors';
+
+  @override
+  String get appLogFilterWarnings => 'Warnings';
+
+  @override
+  String get appLogFilterEvents => 'Events';
+
+  @override
+  String get appLogEmptyTitle => 'Nothing here yet';
+
+  @override
+  String get appLogEmptyBody =>
+      'Errors and events will appear here as they happen.';
+
+  @override
+  String get appLogCopy => 'Copy log';
+
+  @override
+  String get appLogCopied => 'Log copied';
+
+  @override
+  String get appLogShare => 'Share log';
+
+  @override
+  String get appLogClear => 'Clear log';
+
+  @override
+  String get appLogClearTitle => 'Clear the log?';
+
+  @override
+  String get appLogClearBody =>
+      'Every entry will be deleted. This can\'t be undone.';
+
+  @override
+  String get appLogCopyEntry => 'Copy entry';
+
+  @override
+  String get appLogEntryCopied => 'Entry copied';
+
+  @override
+  String get appLogPrivacy =>
+      'The log stays on this device. Links are shortened, and cookies, tokens and passwords are never recorded.';
+
+  @override
+  String get appLogSourceFetch => 'Fetch';
+
+  @override
+  String get appLogSourceDownload => 'Download';
+
+  @override
+  String get appLogSourceEngine => 'Engine';
+
+  @override
+  String get appLogSourceAppUpdate => 'App update';
+
+  @override
+  String get appLogSourceSessions => 'Accounts';
+
+  @override
+  String get appLogSourceApp => 'App';
+
+  @override
+  String get sessionsCookiesNotCookieText =>
+      'This isn\'t cookies.txt text. Each cookie needs its own line with 7 fields: domain, subdomains, path, secure, expiry, name and value.';
+
+  @override
+  String sessionsCookiesNoneForSite(String site) {
+    return 'None of these cookies are for $site. Check that the website matches the cookies\' domain.';
+  }
+
+  @override
+  String sessionsTestRunningTitle(String platform) {
+    return 'Testing $platform';
+  }
+
+  @override
+  String sessionsTestRunningStep(String platform) {
+    return 'Opening the link with your $platform session…';
+  }
+
+  @override
+  String sessionsTestElapsed(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get sessionsTestSlowNote =>
+      'Some sites take a while to answer. You can keep waiting or cancel.';
+
+  @override
+  String get sessionsTestCancelled => 'Test cancelled.';
+
+  @override
+  String get audioConvertedCaption => 'Converted';
+
+  @override
+  String conversionNoticeTitle(String format) {
+    return '$format takes a little longer';
+  }
+
+  @override
+  String conversionNoticeBody(String format) {
+    return 'Fetchy converts the audio to $format on your phone once it has downloaded. Long audio can take a minute or more, and the download can stay at 100% while it converts.';
+  }
+
+  @override
+  String get conversionNoticeDontShowAgain => 'Don\'t show this again';
+
+  @override
+  String downloadConvertingTo(String format) {
+    return 'Converting to $format…';
+  }
+
+  @override
+  String get audioTrackLabel => 'Audio track';
+
+  @override
+  String get audioTrackAac => 'AAC (M4A)';
+
+  @override
+  String get audioTrackOpus => 'Opus (WEBM)';
 }

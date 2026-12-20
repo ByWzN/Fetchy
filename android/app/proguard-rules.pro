@@ -41,3 +41,13 @@
 -dontwarn com.google.errorprone.annotations.RestrictedApi
 -dontwarn javax.annotation.Nullable
 -dontwarn javax.annotation.concurrent.GuardedBy
+
+# Fetchy runs the bundled yt-dlp from an unpacked directory instead of its
+# zipapp (see YtDlpRuntime): Python cannot cache bytecode inside a zip, which
+# costs ~1.5s on every extraction and download. The library assigns the path it
+# executes to this private field in YoutubeDL.init and exposes no setter, so
+# Fetchy sets it reflectively. Keeping the name means release builds get the
+# same speed-up as debug; without it the code simply falls back to the zipapp.
+-keepclassmembers class com.yausername.youtubedl_android.YoutubeDL {
+    java.io.File ytdlpPath;
+}

@@ -11,6 +11,7 @@ import '../../../core/engine/downloader_engine.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/platform/file_action_service.dart';
 import '../../history/format_helpers.dart';
+import '../../media/format_selector.dart';
 import '../../media/presentation/media_preview.dart';
 import '../../sessions/platform_session.dart';
 import '../extraction_error_mapper.dart';
@@ -57,13 +58,22 @@ class DownloadProgressCard extends StatelessWidget {
     // so rather than a stuck "0%" over an empty bar the card says what is
     // actually happening and runs the indeterminate bar underneath.
     final double? progress = event?.progress;
+    // After the download, while the audio is converted (MP3). The percentage
+    // and the bar are then the conversion's; bytes and speed no longer apply.
+    final bool converting = event?.status == DownloadStatus.converting;
+    final String? convertingLabel = converting
+        ? strings.downloadConvertingTo(selection?.audioOutput?.label ?? 'MP3')
+        : null;
+    // Only before the engine has reported anything at all. Once a percentage
+    // exists — including one carried over from a paused download being
+    // continued — this is the ordinary downloading state.
     final bool awaitingFirstByte = progress == null;
     final String percentLabel = awaitingFirstByte
         ? ''
         : '${(progress * 100).clamp(0, 100).round()}%';
 
-    final String? sizeLabel = _sizeLabel();
-    final String? speedLabel = _speedLabel();
+    final String? sizeLabel = converting ? convertingLabel : _sizeLabel();
+    final String? speedLabel = converting ? null : _speedLabel();
     final String? qualityFormat = _qualityFormatLabel();
 
     return FetchyCard(
@@ -75,7 +85,10 @@ class DownloadProgressCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  selection?.effectiveTitle ?? strings.downloadStarting,
+                  // The media, when it is known. "Downloading" rather than
+                  // "Starting download..." otherwise: the download is the
+                  // thing being described, and it is downloading.
+                  selection?.effectiveTitle ?? strings.downloadDownloading,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -100,7 +113,7 @@ class DownloadProgressCard extends StatelessWidget {
               if (awaitingFirstByte)
                 Expanded(
                   child: Text(
-                    strings.downloadWillStartSoon,
+                    convertingLabel ?? strings.downloadWillStartSoon,
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w700,
@@ -138,7 +151,7 @@ class DownloadProgressCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                    if (sizeLabel != null) ...<Widget>[
+                    if (sizeLabel != null && !(converting && awaitingFirstByte)) ...<Widget>[
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
                         sizeLabel,
@@ -225,7 +238,11 @@ String? describeSelection(DownloadSelection? selection) {
     if (height != null) parts.add('${height}p');
   }
 
-  final String? extension = selection.candidate.primary.extension;
+  // For a video, the file's real container (a merge may differ from the
+  // video stream's own extension).
+  final String? extension = selection.isAudioOnly
+      ? selection.candidate.primary.extension
+      : FormatSelector.outputContainerOf(selection.candidate);
   if (extension != null && extension.trim().isNotEmpty) {
     parts.add(extension.trim().toUpperCase());
   }
@@ -356,8 +373,6 @@ class DownloadCompletedCard extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
           if (event.warningMessage != null) ...<Widget>[

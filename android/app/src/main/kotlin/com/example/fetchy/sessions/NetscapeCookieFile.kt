@@ -25,7 +25,21 @@ data class NetscapeCookieRow(
     }
 }
 
-class InvalidCookieFileException(message: String) : Exception(message)
+class InvalidCookieFileException(
+    message: String,
+    /// Why, as a stable code the app turns into its own message — see
+    /// [REASON_NOT_COOKIES] and [REASON_NO_MATCH]. Null for anything else
+    /// (an unreadable or oversized file), which keeps the general message.
+    val reason: String? = null,
+) : Exception(message) {
+    companion object {
+        /// Nothing in the text is a cookie line at all.
+        const val REASON_NOT_COOKIES = "not_cookies"
+
+        /// Cookie lines were found, but none for the site being imported.
+        const val REASON_NO_MATCH = "no_matching_cookies"
+    }
+}
 
 /// Parses and filters Netscape-format cookie files (the "cookies.txt"
 /// format yt-dlp and browser cookie-export extensions use). Never touches
@@ -49,8 +63,7 @@ object NetscapeCookieFile {
             // A real comment/header line, not an HttpOnly-prefixed cookie.
             if (!httpOnly && effective.startsWith("#")) continue
 
-            val fields = effective.split("\t")
-            if (fields.size != 7) continue
+            val fields = fieldsOf(effective) ?: continue
 
             rows.add(
                 NetscapeCookieRow(
@@ -68,12 +81,29 @@ object NetscapeCookieFile {
 
         if (rows.isEmpty()) {
             throw InvalidCookieFileException(
-                "This doesn't look like a cookies.txt file — no valid cookie lines were found."
+                "This doesn't look like a cookies.txt file — no valid cookie lines were found.",
+                InvalidCookieFileException.REASON_NOT_COOKIES,
             )
         }
 
         return rows
     }
+
+    /// A line's seven fields, or null when it is not a cookie line.
+    ///
+    /// Tab-separated, as the format specifies. Failing that, separated by
+    /// runs of spaces: text typed on a phone, or copied through an app that
+    /// turns tabs into spaces, has the same seven fields with no tab in it,
+    /// and was rejected outright. A line that splits into any other number of
+    /// fields either way is still not a cookie line.
+    internal fun fieldsOf(line: String): List<String>? {
+        val byTab = line.split("\t")
+        if (byTab.size == 7) return byTab
+        val bySpace = line.trim().split(WHITESPACE)
+        return bySpace.takeIf { it.size == 7 }
+    }
+
+    private val WHITESPACE = Regex("\\s+")
 
     /// Keeps only cookies whose domain belongs to [platform], per
     /// [PlatformCookieDomains]. Everything else is discarded, not stored.

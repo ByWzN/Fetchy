@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fetchy/core/platform/platform_channels.dart';
 import 'package:fetchy/features/quick_fetch/quick_fetch_models.dart';
 import 'package:fetchy/features/quick_fetch/quick_fetch_service.dart';
-import 'package:fetchy/features/share/share_intent_service.dart';
 
 /// Builds a capabilities payload shaped exactly like the native
 /// QuickFetchChannelHandler.capabilities() map.
@@ -165,92 +164,6 @@ void main() {
         calls.single.method,
         PlatformChannels.quickFetchOpenAccessibilitySettings,
       );
-    });
-  });
-
-  group('Share to Fetchy', () {
-    late ShareIntentService service;
-
-    setUp(() {
-      service = ShareIntentService.instance;
-      service.start();
-    });
-
-    tearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(PlatformChannels.shareChannel, null);
-    });
-
-    /// Simulates native delivering a share while Fetchy is already running.
-    Future<void> deliverWarmShare(String text) async {
-      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .handlePlatformMessage(
-            PlatformChannels.shareChannelName,
-            const StandardMethodCodec().encodeMethodCall(
-              MethodCall(PlatformChannels.onSharedText, text),
-            ),
-            (_) {},
-          );
-    }
-
-    test('a warm-start share reaches the shared-link stream', () async {
-      final Future<String> received = service.sharedLinks.first;
-
-      await deliverWarmShare('https://youtu.be/abc123');
-
-      expect(await received, 'https://youtu.be/abc123');
-    });
-
-    test('repeated shares are each delivered, not collapsed', () async {
-      final List<String> seen = <String>[];
-      final sub = service.sharedLinks.listen(seen.add);
-
-      await deliverWarmShare('https://youtu.be/first');
-      await deliverWarmShare('https://youtu.be/second');
-      // Deliberately the same link twice: sharing one link again is a real
-      // user action and must not be swallowed.
-      await deliverWarmShare('https://youtu.be/second');
-
-      await sub.cancel();
-      expect(seen, <String>[
-        'https://youtu.be/first',
-        'https://youtu.be/second',
-        'https://youtu.be/second',
-      ]);
-    });
-
-    test('blank shares are dropped rather than emitted', () async {
-      final List<String> seen = <String>[];
-      final sub = service.sharedLinks.listen(seen.add);
-
-      await deliverWarmShare('   ');
-      await deliverWarmShare('https://youtu.be/real');
-
-      await sub.cancel();
-      expect(seen, <String>['https://youtu.be/real']);
-    });
-
-    test('a cold-start share is consumed exactly once', () async {
-      int initialCalls = 0;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(PlatformChannels.shareChannel, (
-            MethodCall call,
-          ) async {
-            if (call.method == PlatformChannels.getInitialSharedText) {
-              initialCalls++;
-              return 'https://youtu.be/cold';
-            }
-            return null;
-          });
-
-      final String? first = await service.consumeInitialSharedLink();
-      // A second read must not replay the same share — that is what would
-      // make one shared link get fetched twice.
-      final String? second = await service.consumeInitialSharedLink();
-
-      expect(first, 'https://youtu.be/cold');
-      expect(second, isNull);
-      expect(initialCalls, 1);
     });
   });
 }

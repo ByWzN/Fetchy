@@ -3,9 +3,8 @@ package com.example.fetchy.sessions
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
 import java.io.File
+import java.io.IOException
 
 /// [SESSION_USABLE] means Test Connection actually extracted media using
 /// this stored session — "Session works for this test," never "Session is
@@ -47,19 +46,15 @@ data class PlatformSessionRecord(
 /// implementation.
 class PlatformSessionStore(private val appContext: Context) {
 
-    private val prefs: SharedPreferences by lazy {
-        val masterKey = MasterKey.Builder(appContext)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
-
-        EncryptedSharedPreferences.create(
-            appContext,
-            PREFS_FILE_NAME,
-            masterKey,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-    }
+    /// Opened through [SecureStoreHandle], which recovers a store whose data
+    /// can never be decrypted again (after a restore onto another device, or
+    /// a key the system invalidated) and reports a merely temporary failure as
+    /// [SessionStoreUnavailableException] without touching anything. Before,
+    /// a store that failed to open threw out of every call — including the
+    /// extraction of any YouTube, TikTok, X or Instagram link, signed in or
+    /// not.
+    private val prefs: SharedPreferences
+        get() = SecureStoreHandle.forFile(appContext, PREFS_FILE_NAME).prefs()
 
     /// Parses, validates, and filters [rawCookieFileText] to only the
     /// cookies [platform] actually needs, then stores the result encrypted.
@@ -72,7 +67,8 @@ class PlatformSessionStore(private val appContext: Context) {
 
         if (filtered.isEmpty()) {
             throw InvalidCookieFileException(
-                "No ${platform.displayName} cookies were found in this file."
+                "No ${platform.displayName} cookies were found in this file.",
+                InvalidCookieFileException.REASON_NO_MATCH,
             )
         }
 
@@ -80,13 +76,20 @@ class PlatformSessionStore(private val appContext: Context) {
         val summary = NetscapeCookieFile.summarize(filtered)
         val now = System.currentTimeMillis()
 
-        prefs.edit()
+        // Written synchronously and read back: a captured sign-in clears the
+        // WebView's own copy of the session once this returns (see
+        // SessionLoginActivity), so "saved" has to mean saved, not queued.
+        val committed = prefs.edit()
             .putString(cookiesKey(platform), serialized)
             .putString(statusKey(platform), SessionStatus.SESSION_IMPORTED.name)
             .putLong(createdAtKey(platform), now)
             .remove(lastValidatedAtKey(platform))
             .putString(metadataKey(platform), summary)
-            .apply()
+            .commit()
+        if (!committed || prefs.getString(cookiesKey(platform), null) != serialized) {
+            throw IOException("The session could not be saved.")
+        }
+        SessionStoreHealth.clearReset(appContext, PREFS_FILE_NAME)
 
         return PlatformSessionRecord(
             platform = platform,
@@ -116,7 +119,22 @@ class PlatformSessionStore(private val appContext: Context) {
         )
     }
 
-    fun listSessions(): List<PlatformSessionRecord> = SessionPlatform.entries.map(::getSession)
+    /// Every platform's record. While the store cannot be read each is shown
+    /// as not connected — the reason is reported separately, through
+    /// [SessionStoreHealth], rather than as a per-platform status.
+    fun listSessions(): List<PlatformSessionRecord> = try {
+        SessionPlatform.entries.map(::getSession)
+    } catch (unavailable: SessionStoreUnavailableException) {
+        SessionPlatform.entries.map { notConnected(it) }
+    }
+
+    private fun notConnected(platform: SessionPlatform) = PlatformSessionRecord(
+        platform = platform,
+        status = SessionStatus.NOT_CONNECTED,
+        createdAtMillis = null,
+        lastValidatedAtMillis = null,
+        metadata = null,
+    )
 
     /// Records the outcome of a Test Connection attempt. Only updates
     /// status and [lastValidatedAtMillis] — never touches the stored
@@ -142,34 +160,23 @@ class PlatformSessionStore(private val appContext: Context) {
             .remove(lastValidatedAtKey(platform))
             .remove(metadataKey(platform))
             .apply()
-
-        cookiesFileFor(platform).takeIf { it.exists() }?.delete()
     }
 
-    /// Writes the stored cookies for [platform] to a private-cache file yt-
-    /// dlp's `--cookies` option can read, and returns it — or null when no
-    /// session is stored. The file lives under [Context.getCacheDir], the
-    /// same private, app-only directory the existing downloader already
-    /// uses for yt-dlp's own temp files, and is overwritten on every call
-    /// rather than left stale. Callers are responsible for deleting it once
-    /// the yt-dlp invocation that needed it has finished.
+    /// Writes the stored cookies for [platform] to a file of this run's own
+    /// for yt-dlp's `--cookies`, or returns null when no session is stored —
+    /// or when the store cannot be read right now, in which case the run
+    /// carries on without a session, exactly as a public download would.
     ///
-    /// Called from [com.example.fetchy.EngineChannelHandler] on every
-    /// extraction/download request for a platform with a stored session —
-    /// see [materializeCookiesFile]. The caller deletes this file again as
-    /// soon as the yt-dlp invocation that needed it finishes.
-    fun cookiesFileFor(platform: SessionPlatform): File {
-        val dir = File(appContext.cacheDir, "sessions").apply { mkdirs() }
-        return File(dir, "${platform.id}_cookies.txt")
-    }
-
-    /// Materializes the current cookie file for [platform] on disk (see
-    /// [cookiesFileFor]), or returns null when nothing is stored.
+    /// The caller owns the file and must hand it back through
+    /// [CookieTempFiles.release] once yt-dlp has finished; see
+    /// [CookieTempFiles] for why each run has its own.
     fun materializeCookiesFile(platform: SessionPlatform): File? {
-        val serialized = prefs.getString(cookiesKey(platform), null) ?: return null
-        val file = cookiesFileFor(platform)
-        file.writeText(serialized)
-        return file
+        val serialized = try {
+            prefs.getString(cookiesKey(platform), null)
+        } catch (unavailable: SessionStoreUnavailableException) {
+            null
+        } ?: return null
+        return CookieTempFiles.of(appContext).create(serialized)
     }
 
     /// Returns the raw stored Netscape cookie text for [platform], for
@@ -186,6 +193,8 @@ class PlatformSessionStore(private val appContext: Context) {
     private fun cookiesKey(platform: SessionPlatform) = "${platform.id}.cookies"
 
     companion object {
-        private const val PREFS_FILE_NAME = "fetchy_sessions_secure"
+        /// Also named in the backup rules, which must exclude it — see
+        /// res/xml/backup_rules.xml and data_extraction_rules.xml.
+        const val PREFS_FILE_NAME = "fetchy_sessions_secure"
     }
 }

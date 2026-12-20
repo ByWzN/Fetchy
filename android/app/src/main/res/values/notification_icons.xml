@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fetchy's notification small icon, used by every download
+         notification in every state.
+
+         An alias rather than a copy: it points at the hook-mark silhouette
+         the parked Quick Fetch notifier already ships, which is an alpha-only
+         mask at exactly 24dp for each density (24/36/48/72/96 px) - the
+         shape Android requires for a small icon. The neutral name keeps
+         download notifications from depending on a Quick Fetch-named
+         resource, without touching the parked Quick Fetch code. -->
+    <item name="ic_stat_fetchy" type="drawable">@drawable/ic_quick_fetch</item>
+</resources>

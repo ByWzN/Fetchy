@@ -27,8 +27,8 @@ class AppTheme {
       brightness: Brightness.light,
       primary: AppColors.primary,
       onPrimary: Color(0xFFFFFFFF),
-      primaryContainer: Color(0xFFDCEAFE),
-      onPrimaryContainer: Color(0xFF08326F),
+      primaryContainer: Color(0xFFCDE7FA),
+      onPrimaryContainer: Color(0xFF0C4A6E),
       // Secondary is the cyan half of the brand, used for supporting
       // accents (audio-mode tinting, informational chips).
       secondary: Color(0xFF0785B0),
@@ -158,10 +158,13 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleSpacing: AppSpacing.page,
-        titleTextStyle: textTheme.titleLarge?.copyWith(
+        toolbarHeight: 64,
+        // A large, heavy screen title rather than a small toolbar label —
+        // the screen's name is its headline.
+        titleTextStyle: textTheme.headlineMedium?.copyWith(
           color: colorScheme.onSurface,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
+          letterSpacing: -0.5,
         ),
         iconTheme: IconThemeData(color: colorScheme.onSurface, size: 22),
       ),
@@ -484,11 +487,12 @@ class AppTheme {
         backgroundColor: tokens.surfaceRaised,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        height: 68,
+        height: 64,
         // Brand-tinted, never the lavender secondaryContainer a seeded
-        // scheme would have supplied here.
+        // scheme would have supplied here. A pill, inside the pill-shaped
+        // floating bar.
         indicatorColor: tokens.surfaceSelected,
-        indicatorShape: const RoundedRectangleBorder(borderRadius: AppShape.group),
+        indicatorShape: const StadiumBorder(),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((
           Set<WidgetState> states,

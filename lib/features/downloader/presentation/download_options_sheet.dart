@@ -13,6 +13,7 @@ import '../../../app/widgets/fetchy_surface.dart';
 import '../../../core/platform/artwork_service.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../media/format_parser.dart';
+import '../../media/format_selector.dart';
 import '../../media/media_info.dart';
 import '../../media/media_selection_catalog.dart';
 import '../../settings/presentation/widgets/settings_section.dart';
@@ -105,6 +106,15 @@ class _DownloadOptionsSheetState extends State<_DownloadOptionsSheet> {
   ResolutionOption? _selectedAdvancedFormat;
   SubtitleSelection? _selectedSubtitle;
 
+  /// Advanced "Video Codec" / "Dynamic Range": null means Automatic, which is
+  /// the behaviour that existed before these options did.
+  String? _selectedVideoCodec;
+  DynamicRangeBucket? _selectedDynamicRange;
+
+  /// Advanced "Audio track": which kind of audio a video is merged with.
+  /// Automatic keeps the file MP4 (or WEBM) wherever the media allows.
+  AudioTrackPreference _selectedAudioTrack = AudioTrackPreference.automatic;
+
   /// Audio mode Advanced state — see `_buildAudioAdvancedEntry`. Null
   /// means "no override; use the ordinary audio format selector," the
   /// same default pattern as Video's [_selectedAdvancedFormat].
@@ -139,6 +149,27 @@ class _DownloadOptionsSheetState extends State<_DownloadOptionsSheet> {
             includeAudio: _includeAudio,
           );
     _selectedSubtitle = initialVideo?.subtitle;
+    // Only ever a value this media actually offers: anything stale from a
+    // previous item is dropped rather than shown as a choice that does not
+    // exist here.
+    _selectedVideoCodec = widget.catalog.videoCodecs
+        .map((VideoCodecOption option) => option.family)
+        .contains(initialVideo?.videoCodec)
+        ? initialVideo?.videoCodec
+        : null;
+    final DynamicRangeBucket? initialRange = DynamicRangeBucket.fromWire(
+      initialVideo?.dynamicRange,
+    );
+    _selectedDynamicRange =
+        widget.catalog.dynamicRangesFor(_selectedVideoCodec).contains(initialRange)
+        ? initialRange
+        : null;
+
+    final AudioTrackPreference initialAudioTrack =
+        AudioTrackPreference.fromWire(initialVideo?.audioTrack);
+    _selectedAudioTrack = widget.catalog.audioTracks.contains(initialAudioTrack)
+        ? initialAudioTrack
+        : AudioTrackPreference.automatic;
 
     final AdvancedFormatSelection? initialAdvancedAudioFormat =
         widget.initial.audio?.advancedFormat;
@@ -398,6 +429,9 @@ class _DownloadOptionsSheetState extends State<_DownloadOptionsSheet> {
                       formatId: _selectedAdvancedFormat!.candidate.primary.formatId!,
                     ),
               subtitle: _selectedSubtitle,
+              videoCodec: _selectedVideoCodec,
+              dynamicRange: _selectedDynamicRange?.wireValue,
+              audioTrack: _selectedAudioTrack.wireValue,
             ),
             artwork: artwork,
           );
@@ -779,6 +813,120 @@ class _DownloadOptionsSheetState extends State<_DownloadOptionsSheet> {
     return list;
   }
 
+  /// Dynamic ranges this media offers for the codec currently chosen. Same
+  /// shape as [_availableFpsValues]: derived from the extraction, narrowed by
+  /// what is already selected, and empty when the source says nothing.
+  List<DynamicRangeBucket> get _availableDynamicRanges =>
+      widget.catalog.dynamicRangesFor(_selectedVideoCodec);
+
+  String _videoCodecRowValue(AppLocalizations strings) {
+    final String? family = _selectedVideoCodec;
+    if (family == null) return strings.commonAutomatic;
+    for (final VideoCodecOption option in widget.catalog.videoCodecs) {
+      if (option.family == family) return option.label;
+    }
+    return strings.commonAutomatic;
+  }
+
+  String _dynamicRangeRowValue(AppLocalizations strings) =>
+      _selectedDynamicRange?.label ?? strings.commonAutomatic;
+
+  String _audioTrackLabel(AudioTrackPreference track, AppLocalizations strings) =>
+      switch (track) {
+        AudioTrackPreference.automatic => strings.commonAutomatic,
+        AudioTrackPreference.aac => strings.audioTrackAac,
+        AudioTrackPreference.opus => strings.audioTrackOpus,
+      };
+
+  Future<void> _openAudioTrackPicker(StateSetter setSheetState) async {
+    final AppLocalizations strings = AppLocalizations.of(context);
+    final _PickerSelection<AudioTrackPreference>? result =
+        await showFetchySheet<_PickerSelection<AudioTrackPreference>>(
+      context,
+      builder: (BuildContext context) => _ChoicePickerSheet<AudioTrackPreference>(
+        title: strings.audioTrackLabel,
+        currentValue: _selectedAudioTrack == AudioTrackPreference.automatic
+            ? null
+            : _selectedAudioTrack,
+        showAutomatic: true,
+        items: widget.catalog.audioTracks
+            .map(
+              (AudioTrackPreference track) => _ChoiceItem<AudioTrackPreference>(
+                value: track,
+                label: _audioTrackLabel(track, strings),
+              ),
+            )
+            .toList(growable: false),
+      ),
+    );
+    if (result == null) return;
+
+    setSheetState(() {
+      _selectedAudioTrack = result.isAutomatic || result.value == null
+          ? AudioTrackPreference.automatic
+          : result.value!;
+    });
+  }
+
+  Future<void> _openVideoCodecPicker(StateSetter setSheetState) async {
+    final AppLocalizations strings = AppLocalizations.of(context);
+    final _PickerSelection<String>? result =
+        await showFetchySheet<_PickerSelection<String>>(
+      context,
+      builder: (BuildContext context) => _ChoicePickerSheet<String>(
+        title: strings.videoCodecLabel,
+        currentValue: _selectedVideoCodec,
+        showAutomatic: true,
+        items: widget.catalog.videoCodecs
+            .map(
+              (VideoCodecOption option) => _ChoiceItem<String>(
+                value: option.family,
+                label: option.label,
+              ),
+            )
+            .toList(growable: false),
+      ),
+    );
+    if (result == null) return;
+
+    setSheetState(() {
+      _selectedVideoCodec = result.isAutomatic ? null : result.value;
+      // The range already chosen may not exist for this codec. Falling back to
+      // Automatic keeps the pair to something the media really contains.
+      if (_selectedDynamicRange != null &&
+          !_availableDynamicRanges.contains(_selectedDynamicRange)) {
+        _selectedDynamicRange = null;
+      }
+    });
+  }
+
+  Future<void> _openDynamicRangePicker(StateSetter setSheetState) async {
+    final AppLocalizations strings = AppLocalizations.of(context);
+    final _PickerSelection<DynamicRangeBucket>? result =
+        await showFetchySheet<_PickerSelection<DynamicRangeBucket>>(
+      context,
+      builder: (BuildContext context) =>
+          _ChoicePickerSheet<DynamicRangeBucket>(
+        title: strings.dynamicRangeLabel,
+        currentValue: _selectedDynamicRange,
+        showAutomatic: true,
+        items: _availableDynamicRanges
+            .map(
+              (DynamicRangeBucket bucket) => _ChoiceItem<DynamicRangeBucket>(
+                value: bucket,
+                label: bucket.label,
+              ),
+            )
+            .toList(growable: false),
+      ),
+    );
+    if (result == null) return;
+
+    setSheetState(() {
+      _selectedDynamicRange = result.isAutomatic ? null : result.value;
+    });
+  }
+
   /// Distinct real fps values available, narrowed to the currently
   /// selected Format and Quality — an empty list means fps genuinely isn't
   /// meaningful for this format/quality, never that it was omitted.
@@ -981,6 +1129,45 @@ class _DownloadOptionsSheetState extends State<_DownloadOptionsSheet> {
                   onTap: _availableFpsValues.isEmpty
                       ? null
                       : () => _openFpsPicker(setSheetState),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FetchySurface(
+            tone: FetchyTone.sunken,
+            elevated: false,
+            borderRadius: AppShape.group,
+            child: Column(
+              children: <Widget>[
+                _buildAdvancedRow(
+                  label: strings.videoCodecLabel,
+                  value: _videoCodecRowValue(strings),
+                  selected: _selectedVideoCodec != null,
+                  // Nothing to choose from when the media reported no codec
+                  // Fetchy recognises, so the row stays inert rather than
+                  // opening an empty picker.
+                  onTap: widget.catalog.videoCodecs.isEmpty
+                      ? null
+                      : () => _openVideoCodecPicker(setSheetState),
+                ),
+                _buildAdvancedRow(
+                  label: strings.dynamicRangeLabel,
+                  value: _dynamicRangeRowValue(strings),
+                  selected: _selectedDynamicRange != null,
+                  onTap: _availableDynamicRanges.isEmpty
+                      ? null
+                      : () => _openDynamicRangePicker(setSheetState),
+                ),
+                _buildAdvancedRow(
+                  label: strings.audioTrackLabel,
+                  value: _audioTrackLabel(_selectedAudioTrack, strings),
+                  selected: _selectedAudioTrack != AudioTrackPreference.automatic,
+                  // Only kinds this media has; inert when it has none to
+                  // choose between, or when the video is saved without audio.
+                  onTap: widget.catalog.audioTracks.isEmpty || !_includeAudio
+                      ? null
+                      : () => _openAudioTrackPicker(setSheetState),
                 ),
               ],
             ),

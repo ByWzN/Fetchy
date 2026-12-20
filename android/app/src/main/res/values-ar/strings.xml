@@ -34,4 +34,67 @@
     <!-- System share-sheet chooser titles (FileActionHandler). -->
     <string name="file_action_open_with">فتح باستخدام</string>
     <string name="file_action_share_media">مشاركة الوسائط</string>
+    <!-- Download notifications. The app name itself is a brand and stays as
+         it is; everything the user reads around it is translated, the same
+         standard the Quick Fetch strings above already follow. -->
+    <string name="download_channel_progress">التنزيلات</string>
+    <string name="download_channel_progress_desc">يعرض التقدم أثناء تنزيل Fetchy.</string>
+    <string name="download_channel_result">نتائج التنزيل</string>
+    <string name="download_channel_result_desc">يُعلمك عند انتهاء التنزيل أو فشله.</string>
+    <!-- %1$d is the number of downloads currently running. -->
+    <string name="download_notification_multi">التنزيلات الجارية: %1$d</string>
+    <string name="download_notification_complete">اكتمل التنزيل</string>
+    <string name="download_notification_failed">فشل التنزيل</string>
+    <string name="download_notification_canceled">تم إلغاء التنزيل</string>
+    <string name="download_notification_downloading">جارٍ التنزيل</string>
+    <string name="download_failure_processing">تعذّرت معالجة الملف</string>
+    <string name="download_failure_storage">تعذّر حفظ الملف</string>
+    <string name="download_failure_network">مشكلة في الاتصال</string>
+    <string name="download_failure_blocked">حظر الموقع التنزيل</string>
+    <string name="download_failure_generic">افتح Fetchy لمعرفة السبب</string>
+    <string name="download_action_cancel">إلغاء</string>
+    <string name="download_action_pause">إيقاف مؤقت</string>
+    <string name="download_action_continue">متابعة</string>
+    <string name="download_notification_paused">تم إيقاف التنزيل مؤقتًا</string>
+    <string name="download_notification_paused_multi">تم إيقاف %1$d تنزيلات مؤقتًا</string>
+    <string name="download_notification_paused_count">%1$d موقوف مؤقتًا</string>
+    <string name="download_notification_paused_detail">لم يُفقد شيء مما نُزّل. اضغط «متابعة» لإكمال التنزيل من حيث توقف.</string>
+    <string name="download_notification_interrupted">توقف التنزيل</string>
+    <string name="download_notification_interrupted_resumable">أُغلق Fetchy قبل اكتمال التنزيل. اضغط «متابعة» لإكماله من حيث توقف.</string>
+    <string name="download_notification_interrupted_restart">أُغلق Fetchy قبل اكتمال التنزيل. افتح Fetchy لبدئه من جديد.</string>
+    <string name="download_action_open">افتح Fetchy</string>
+    <string name="download_notification_summary_idle">Fetchy</string>
+    <string name="download_notification_resume_unavailable">افتح Fetchy لبدء هذا التنزيل من جديد.</string>
+    <string name="download_notification_cleanup">جارٍ الإنهاء…</string>
+    <string name="download_notification_starting">جارٍ البدء…</string>
+    <string name="download_notification_converting">جارٍ تحويل الصوت…</string>
+    <string name="download_notification_finishing">جارٍ تجهيز الملف…</string>
+    <string name="download_notification_paused_short">متوقف مؤقتًا</string>
+    <string name="download_notification_paused_at">متوقف عند %1$d%%</string>
+    <string name="download_notification_percent">%1$d%%</string>
+    <string name="download_notification_resume_unavailable_title">تتعذّر المتابعة من هنا</string>
+    <plurals name="download_eta_seconds">
+        <item quantity="zero">%d ثانية متبقية</item>
+        <item quantity="one">ثانية واحدة متبقية</item>
+        <item quantity="two">ثانيتان متبقيتان</item>
+        <item quantity="few">%d ثوانٍ متبقية</item>
+        <item quantity="many">%d ثانية متبقية</item>
+        <item quantity="other">%d ثانية متبقية</item>
+    </plurals>
+    <plurals name="download_eta_minutes">
+        <item quantity="zero">%d دقيقة متبقية</item>
+        <item quantity="one">دقيقة واحدة متبقية</item>
+        <item quantity="two">دقيقتان متبقيتان</item>
+        <item quantity="few">%d دقائق متبقية</item>
+        <item quantity="many">%d دقيقة متبقية</item>
+        <item quantity="other">%d دقيقة متبقية</item>
+    </plurals>
+    <plurals name="download_eta_hours">
+        <item quantity="zero">%d ساعة متبقية</item>
+        <item quantity="one">ساعة واحدة متبقية</item>
+        <item quantity="two">ساعتان متبقيتان</item>
+        <item quantity="few">%d ساعات متبقية</item>
+        <item quantity="many">%d ساعة متبقية</item>
+        <item quantity="other">%d ساعة متبقية</item>
+    </plurals>
 </resources>

@@ -43,6 +43,10 @@
   "linkFieldPaste": "Paste",
   "fetch": "Fetch",
   "fetching": "Getting media info...",
+  "fetched": "Fetched",
+  "@fetched": {
+    "description": "The Fetch button once the link in the field has been fetched: it shows this and cannot be pressed again until the link changes."
+  },
   "fetchFailed": "Couldn't fetch this link",
   "recentDownloads": "Recent downloads",
   "noDownloadsYet": "No downloads yet",
@@ -67,9 +71,9 @@
   "@downloadOptionsSaved": {
     "description": "Confirmation shown after saving the Download Options sheet, so pressing Save visibly does something rather than just closing the sheet."
   },
-  "homeTagline": "Paste any link and Fetchy will bring you the media.",
-  "@homeTagline": {
-    "description": "The single line under the app name on Home. Replaces the old homeTitle/homeSubtitle pair: one sentence stating the whole promise rather than a heading plus an instruction."
+  "homeSlogan": "You bring the link.\nFetchy brings the media.",
+  "@homeSlogan": {
+    "description": "Fetchy's slogan, under the logo on Home, in a decorative face. Short and rhythmic; it must not repeat the link field's own \"Paste a link\"."
   },
   "downloadStarting": "Starting download...",
   "downloadWillStartSoon": "Download will start soon",
@@ -109,8 +113,44 @@
   "sizeDownloadedSuffix": "{size} downloaded",
   "@sizeDownloadedSuffix": { "placeholders": { "size": { "type": "String" } } },
 
+  "downloadsActiveTitle": "Downloading {count}",
+  "@downloadsActiveTitle": { "placeholders": { "count": { "type": "int" } } },
+  "downloadsInterruptedTitle": "Downloads",
+  "downloadInterrupted": "Download interrupted",
+  "downloadStartOver": "Start over",
+  "downloadDismiss": "Dismiss",
+  "downloadAlreadyRunning": "This is already downloading.",
+  "@downloadAlreadyRunning": {
+    "description": "Shown when the user starts a download that is already running at the same quality."
+  },
+  "downloadPause": "Pause",
+  "@downloadPause": {
+    "description": "Button on an active download card: stops the download but keeps what it has downloaded so far."
+  },
+  "downloadPaused": "Paused",
+  "@downloadPaused": {
+    "description": "State line on a download the user paused. Not an error."
+  },
+  "downloadContinue": "Continue",
+  "@downloadContinue": {
+    "description": "Button that resumes an interrupted download from its partial data."
+  },
+  "downloadResuming": "Resuming…",
+  "@downloadResuming": {
+    "description": "State shown while an interrupted download is being picked back up."
+  },
+  "downloadResumeFailed": "Couldn't resume this download.",
+  "@downloadResumeFailed": {
+    "description": "Shown when continuing an interrupted download did not work."
+  },
+  "downloadDownloading": "Downloading",
+  "@downloadDownloading": {
+    "description": "State shown while a download is transferring."
+  },
+  "downloadQueued": "Queued",
+  "downloadOptionsLockedWhileDownloading": "A download is already running. Cancel it to change these options.",
   "downloadOptionsTitle": "Download Options",
-  "downloadOptionsAudioSubtitle": "Optionally override the song title, artist, and album metadata for this download.",
+  "downloadOptionsAudioSubtitle": "Optionally set the song title, artist and album.",
   "downloadOptionsVideoSubtitle": "Optionally override the filename this video is saved as.",
   "audioGroupTitle": "Audio",
   "videoGroupTitle": "Video",
@@ -138,6 +178,14 @@
   "useAutomatic": "Use automatic",
   "formatLabel": "Format",
   "qualityPickerLabel": "Quality",
+  "videoCodecLabel": "Video Codec",
+  "@videoCodecLabel": {
+    "description": "Advanced Options row: restricts the quality selection to one video codec present in the media."
+  },
+  "dynamicRangeLabel": "Dynamic Range",
+  "@dynamicRangeLabel": {
+    "description": "Advanced Options row: restricts the quality selection to SDR or HDR as reported by the media."
+  },
   "subtitlesLabel": "Subtitles",
   "bitrateLabel": "Bitrate",
   "bitrateBest": "Best",
@@ -163,6 +211,18 @@
   "engineCheckingVersion": "Checking version…",
   "engineVersionUnknown": "Unknown",
   "engineBundledInfo": "yt-dlp (bundled) via youtubedl-android",
+  "engineUpdateDeferredForDownloads": "Downloads are in progress. Pause or finish them, then check again.",
+  "@engineUpdateDeferredForDownloads": {
+    "description": "Engine tile: a manual engine update was not run because downloads are in progress."
+  },
+  "sessionsStoreResetNotice": "Saved sign-ins couldn't be read on this device and were cleared. Reconnect any account you use.",
+  "@sessionsStoreResetNotice": {
+    "description": "Connected Accounts banner: saved sign-ins could not be decrypted on this device and were cleared."
+  },
+  "sessionsStoreUnavailableNotice": "Saved sign-ins can't be read right now. Downloads that don't need an account still work. Try again later, or reconnect.",
+  "@sessionsStoreUnavailableNotice": {
+    "description": "Connected Accounts banner: saved sign-ins cannot be read right now; nothing was deleted."
+  },
   "engineCheckForUpdates": "Check for updates",
   "engineUpdating": "Updating…",
   "engineUpdatingStatus": "Updating yt-dlp…",
@@ -245,6 +305,17 @@
   "quickFetchComingSoonBody": "Automatic copied-link detection is currently under development. It will let Fetchy notice when you copy a video link in a supported app and offer a quick way to fetch it.\n\nIt isn't ready yet, so it's switched off in this release.",
   "quickFetchComingSoonMeanwhile": "Everything else works as usual: paste a link on the Home screen, or share a link to Fetchy from any app.",
 
+  "appName": "Fetchy",
+  "incomingNoLinkFound": "No link found.",
+  "incomingUnsupportedLink": "This link isn't supported by Fetchy yet.",
+  "incomingPreparingMedia": "Preparing media…",
+
+
+  "clipboardBannerTitle": "Link added from your clipboard",
+  "clipboardBannerBody": "Fetchy found a link you copied and put it in the field below.",
+  "shareSheetTitle": "Fetchy",
+  "shareClose": "Close",
+
   "watchedDomainsEditTitle": "Edit watched sites",
   "watchedDomainsOnePerLine": "One domain per line.",
   "watchedDomainsAddUrl": "Add URL",
@@ -262,9 +333,8 @@
   "sectionAppearance": "Appearance",
   "themeLabel": "Theme",
   "@themeLabel": {
-    "description": "Caption above the System/Light/Dark selector in Settings > Appearance. Sits alongside the Language caption, which is why the group now needs a label of its own."
+    "description": "Caption above the Light/Dark selector in Settings > Appearance. Sits alongside the Language caption, which is why the group now needs a label of its own."
   },
-  "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
   "languageLabel": "Language",
@@ -272,17 +342,16 @@
   "downloadLocationTitle": "Download Location",
   "sectionAccounts": "Accounts",
   "connectedAccountsTitle": "Connected Accounts / Sessions",
-  "connectedAccountsSubtitle": "Optional: connect a platform session for account-required content.",
+  "connectedAccountsSubtitle": "Optional sign-in for content that needs an account.",
   "sectionHistory": "History",
+  "clipboardDetectionTitle": "Detect copied links",
+  "clipboardDetectionSubtitle": "Fill in a link you copied when you open Fetchy.",
   "historySaveEnabled": "Save download history",
   "historySaveDescription": "Keep a local record of your downloads.",
   "historyClearAction": "Clear history",
-  "sectionAdvanced": "Advanced",
-  "rootFeaturesTitle": "Root Features",
-  "rootFeaturesComingSoon": "Coming soon, not available yet.",
   "sectionDiagnostics": "Diagnostics",
   "technicalInformationTitle": "Technical information",
-  "technicalInformationSubtitle": "Known platform limitations, developer information, and what to do when a download fails.",
+  "technicalInformationSubtitle": "Known limitations, the app log and developer details.",
   "sectionAbout": "About",
 
   "downloadLocationSummary": "{organization} · Video: {video} · Audio: {audio}",
@@ -297,7 +366,7 @@
   "engineTileTitle": "Engine",
 
   "diagnosticsLimitationsTitle": "Limitations",
-  "diagnosticsLimitationsBody": "A download can fail for a few reasons:\n1. The site needs you to be signed in.\n2. The content is restricted.\n3. The site is temporarily blocking requests like this.\n4. This type of content isn't fully supported yet.\n\nSigning in or adding cookies can help sometimes, but it won't make every video downloadable.",
+  "diagnosticsLimitationsBody": "A download can fail for a few reasons:\n1. The site needs you to be signed in.\n2. The content is restricted.\n3. The site is temporarily blocking requests like this.\n4. This type of content isn't fully supported yet.\n\nSigning in or adding cookies can help sometimes, but it won't make every video downloadable.\n\nA connected account can also make fetching slower on some sites, YouTube included. If fetching feels slow and you don't need the account for that video, removing it from Connected accounts can help.",
   "diagnosticsDeveloperInfoTitle": "Developer information",
   "diagnosticsDeveloperInfoSubtitle": "For advanced users investigating extraction problems.",
   "diagnosticsSessionsPrivacy": "Sessions are stored locally on this device and encrypted with Android Keystore protection. Fetchy has no server and does not upload sessions or cookies.",
@@ -343,6 +412,8 @@
   "errorTitleUnsupported": "This link isn't supported",
   "errorTitleExtractorError": "Couldn't process this media",
   "errorTitleUnknown": "Something went wrong",
+  "errorTitleCollectionLink": "This is a channel or playlist",
+  "errorTitleTimedOut": "This took too long",
 
   "errorReasonAuthRequired1": "This content may require you to be signed in.",
   "errorReasonAuthRequired2": "{subject} may restrict it to logged-in accounts.",
@@ -379,6 +450,11 @@
   "@errorReasonUnknown3": { "placeholders": { "subject": { "type": "String" } } },
   "errorReasonUnknown4": "This type of content might not be supported yet.",
   "errorReasonUnknown5": "Signing in or adding cookies could help, but not always.",
+  "errorReasonCollectionLink1": "Channel, profile and playlist links point to many videos at once.",
+  "errorReasonCollectionLink2": "Fetchy downloads one video or post at a time.",
+  "errorReasonTimedOut1": "Your connection may be slow or unstable.",
+  "errorReasonTimedOut2": "{subject} may be responding slowly right now.",
+  "@errorReasonTimedOut2": { "placeholders": { "subject": { "type": "String" } } },
 
   "errorLimitationAuthRequired": "The extractor requires an authenticated session for this content and none is attached.",
   "errorLimitationSessionExpired": "The attached session cookies appear to have expired.",
@@ -390,6 +466,8 @@
   "errorLimitationUnsupported": "No extractor in this yt-dlp build recognizes this URL.",
   "errorLimitationExtractor": "The platform's page or response format was not what the extractor expected, likely a recent platform-side change.",
   "errorLimitationUnknown": "The failure text did not match any recognized category.",
+  "errorLimitationCollectionLink": "The link resolves to a list of other pages (a channel, profile or playlist), not to media.",
+  "errorLimitationTimedOut": "Extraction passed Fetchy's 90-second limit, so the yt-dlp process was stopped.",
 
   "errorMessageAuthRequiredGeneric": "This content may require you to be signed in.",
   "errorMessageAuthRequiredTikTok": "This TikTok is restricted or requires login.",
@@ -410,6 +488,8 @@
   "errorMessageUnknownEmpty": "{subject} could not be fetched.",
   "@errorMessageUnknownEmpty": { "placeholders": { "subject": { "type": "String" } } },
   "errorMessageUnknownGeneric": "Something went wrong while fetching this media.",
+  "errorMessageCollectionLink": "This link opens a channel or playlist. Open the video you want and share that link instead.",
+  "errorMessageTimedOut": "This took too long, so Fetchy stopped. Check your connection and try again.",
   "errorSubjectFallback": "The platform",
   "errorSubjectThisLink": "This link",
 
@@ -418,7 +498,7 @@
   "upstreamDocumentation": "Documentation",
 
   "sessionsPageTitle": "Connected Accounts",
-  "sessionsPrivacyNotice": "Fetchy is offline first. Your sessions are stored locally on this device. Fetchy does not upload your sessions to a Fetchy server.\n\nA connected session may help with account-required content, but it cannot bypass every platform restriction.",
+  "sessionsPrivacyNotice": "Fetchy is offline first. Your sessions are stored locally on this device. Fetchy does not upload your sessions to a Fetchy server.\n\nA connected session may help with account-required content, but it cannot bypass every platform restriction.\n\nA connected account can also make fetching slower. On YouTube, for example, a fetch made with your account has to pass an extra check on your phone first, which can add several seconds.",
   "sessionsPlatformsSection": "Platforms",
   "sessionsOtherSitesSection": "Other sites",
   "sessionsNoCustomSites": "No custom sites yet.",
@@ -436,8 +516,8 @@
   "sessionsCouldNotImportCookies": "Couldn't import those cookies.",
   "sessionsPasteCookiesForWebsite": "Paste cookies for {website}",
   "@sessionsPasteCookiesForWebsite": { "placeholders": { "website": { "type": "String" } } },
-  "sessionsPasteCookiesHelp": "Paste the contents of a Netscape-format cookies.txt export, the same format browser cookie-export extensions produce.",
-  "sessionsCookieFileHint": "# Netscape HTTP Cookie File\n...",
+  "sessionsPasteCookiesHelp": "Paste a cookies.txt export (Netscape format), the kind cookie-export browser extensions produce: one cookie per line, 7 fields separated by tabs or spaces.",
+  "sessionsCookieFileHint": "# Netscape HTTP Cookie File\n.example.com  TRUE  /  TRUE  1924992000  name  value",
   "sessionsSessionConnectedMessage": "{platform} session connected.",
   "@sessionsSessionConnectedMessage": { "placeholders": { "platform": { "type": "String" } } },
   "sessionsCouldNotOpenBrowser": "Couldn't open a browser to sign in.",
@@ -469,7 +549,7 @@
   "sessionsImportCookiesTxtTitle": "Import cookies.txt",
   "sessionsImportCookiesTxtSubtitleAvailable": "The practical way to use X on Fetchy: export cookies.txt from your signed-in browser and import it here.",
   "sessionsOpenInBrowserTitle": "Open in browser",
-  "sessionsOpenInBrowserSubtitle": "Opens X in your regular browser, for convenience only. This doesn't import a session into Fetchy. Use Import cookies.txt above for that.",
+  "sessionsOpenInBrowserSubtitle": "Opens X in your browser only. To use your X account in Fetchy, import cookies.txt above.",
   "sessionsSignInBrowserTitle": "Sign in using your browser",
   "sessionsSignInBrowserTitleExperimental": "Sign in using your browser (Experimental)",
   "sessionsSignInTikTokRedirectWarning": "TikTok's login page may redirect to the TikTok app before Fetchy can capture a session. If that happens, use Import cookies / session file below instead. It always works.",
@@ -477,9 +557,6 @@
   "@sessionsSignInGenericSubtitle": { "placeholders": { "platform": { "type": "String" } } },
   "sessionsImportCookiesFileTitle": "Import cookies / session file",
   "sessionsImportCookiesFileSubtitle": "For advanced users: import a cookies.txt export.",
-  "sessionsRootAssistedTitle": "Root-assisted browser/session import",
-  "sessionsRootAssistedSubtitle": "Fetchy doesn't decrypt Chrome or other browser databases directly. That needs specialized, device-specific tools Fetchy can't safely automate. If you've used a root tool to extract a cookie file for {platform}, convert it to cookies.txt format and bring it in with 'Import cookies / session file' above. It's the same path either way.",
-  "@sessionsRootAssistedSubtitle": { "placeholders": { "platform": { "type": "String" } } },
   "sessionsTestConnectionTileTitle": "Test connection",
   "sessionsTestConnectionAvailableSubtitle": "Run a lightweight check using a link you provide.",
   "sessionsTestConnectionUnavailableSubtitle": "Connect a session first.",
@@ -594,29 +671,6 @@
   "historyCopySourceUrl": "Copy source URL",
   "historyLinkCopied": "Link copied.",
 
-  "rootFeaturesPageTitle": "Advanced / Root Features",
-  "rootFeaturesComingSoonTag": "COMING SOON",
-  "rootFeaturesDescription": "Root-assisted features are planned for a future release. This build doesn't check for root, request root access, or run any root command. Fetchy behaves like a normal app without root.",
-  "rootFeaturesSectionTitle": "Root features",
-  "rootFeaturesBrowserImportTitle": "Browser session import helper",
-  "rootFeaturesBrowserImportReason": "this is deliberate, not a gap to close later. Modern Chrome/Chromium stores cookies in an encrypted database tied to the Android Keystore. Decrypting it isn't something Fetchy can do safely or reliably on its own, even with root access, and getting it wrong risks corrupting a real browser's data.",
-  "rootFeaturesDiagnosticsTitle": "Advanced diagnostics",
-  "rootFeaturesDiagnosticsReason": "Not implemented. No specific diagnostic data has been scoped yet.",
-  "rootFeaturesFileAccessTitle": "Optional file access improvements",
-  "rootFeaturesFileAccessReason": "Not implemented. Normal Android storage access (SAF/MediaStore) already covers what Fetchy needs, so nothing currently requires this.",
-  "rootFeaturesSessionImportTitle": "Root-assisted session import",
-  "rootFeaturesSessionImportReason": "it reuses the same Advanced cookies.txt import already available in Connected Accounts. Extract a cookie file with an external root tool, convert it to cookies.txt format, and import it there. No dedicated in-app extraction is planned.",
-  "rootFeaturesNotBuiltYet": "Not built yet. {reason}",
-  "@rootFeaturesNotBuiltYet": { "placeholders": { "reason": { "type": "String" } } },
-  "rootFeaturesAccessDescription": "Root access gives Fetchy elevated access to files on this device.\n\nOnly enable this if you understand and trust the feature. Fetchy will use root only for the selected advanced operation.",
-  "rootFeaturesEnableButton": "Enable root features",
-  "rootFeaturesEnableConfirmTitle": "Enable root features?",
-  "rootFeaturesBypassNotice": "Root access may provide additional local access, but it does not guarantee bypassing platform anti-bot protection, authentication requirements, DRM, or server-side restrictions.",
-  "rootStatusAvailable": "Root: available",
-  "rootStatusUnavailable": "Root: not available on this device",
-  "rootStatusDenied": "Root: access denied",
-  "rootStatusUnknown": "Root: not checked yet",
-
   "updatesTitle": "Updates",
   "updatesSettingsRowSubtitle": "Check for a newer version of Fetchy",
   "updatesCurrentVersionLabel": "Current version",
@@ -679,5 +733,55 @@
   "updatesInstallErrorCanceled": "Download canceled.",
   "updatesInstallErrorUnknown": "The installer couldn't be opened.",
 
-  "updatesPrivacyNote": "Checking for updates contacts GitHub only. No account, session, clipboard, or download history is ever sent."
+  "updatesPrivacyNote": "Checking for updates contacts GitHub only. No account, session, clipboard, or download history is ever sent.",
+  "appLogTitle": "App log",
+  "appLogSubtitle": "Errors and events Fetchy recorded, with details",
+  "appLogCount": "{count, plural, =0{Nothing recorded} =1{1 entry} other{{count} entries}}",
+  "@appLogCount": {"description": "How many entries the app log holds, under its row in Technical information.", "placeholders": {"count": {"type": "int"}}},
+  "appLogFilterAll": "All",
+  "appLogFilterErrors": "Errors",
+  "appLogFilterWarnings": "Warnings",
+  "appLogFilterEvents": "Events",
+  "appLogEmptyTitle": "Nothing here yet",
+  "appLogEmptyBody": "Errors and events will appear here as they happen.",
+  "appLogCopy": "Copy log",
+  "appLogCopied": "Log copied",
+  "appLogShare": "Share log",
+  "appLogClear": "Clear log",
+  "appLogClearTitle": "Clear the log?",
+  "appLogClearBody": "Every entry will be deleted. This can't be undone.",
+  "appLogCopyEntry": "Copy entry",
+  "appLogEntryCopied": "Entry copied",
+  "appLogPrivacy": "The log stays on this device. Links are shortened, and cookies, tokens and passwords are never recorded.",
+  "appLogSourceFetch": "Fetch",
+  "appLogSourceDownload": "Download",
+  "appLogSourceEngine": "Engine",
+  "appLogSourceAppUpdate": "App update",
+  "appLogSourceSessions": "Accounts",
+  "appLogSourceApp": "App",
+  "sessionsCookiesNotCookieText": "This isn't cookies.txt text. Each cookie needs its own line with 7 fields: domain, subdomains, path, secure, expiry, name and value.",
+  "@sessionsCookiesNotCookieText": {"description": "Shown when pasted or imported text contains no cookie lines at all."},
+  "sessionsCookiesNoneForSite": "None of these cookies are for {site}. Check that the website matches the cookies' domain.",
+  "@sessionsCookiesNoneForSite": {"description": "Shown when the cookies are valid but none belong to the site being imported.", "placeholders": {"site": {"type": "String"}}},
+  "sessionsTestRunningTitle": "Testing {platform}",
+  "@sessionsTestRunningTitle": {"placeholders": {"platform": {"type": "String"}}},
+  "sessionsTestRunningStep": "Opening the link with your {platform} session…",
+  "@sessionsTestRunningStep": {"placeholders": {"platform": {"type": "String"}}},
+  "sessionsTestElapsed": "{seconds} s",
+  "@sessionsTestElapsed": {"description": "Seconds a connection test has been running, counting up.", "placeholders": {"seconds": {"type": "int"}}},
+  "sessionsTestSlowNote": "Some sites take a while to answer. You can keep waiting or cancel.",
+  "sessionsTestCancelled": "Test cancelled.",
+  "audioConvertedCaption": "Converted",
+  "@audioConvertedCaption": {"description": "Caption under an audio format chip (e.g. MP3) that is made by converting the download."},
+  "conversionNoticeTitle": "{format} takes a little longer",
+  "@conversionNoticeTitle": {"placeholders": {"format": {"type": "String"}}},
+  "conversionNoticeBody": "Fetchy converts the audio to {format} on your phone once it has downloaded. Long audio can take a minute or more, and the download can stay at 100% while it converts.",
+  "@conversionNoticeBody": {"placeholders": {"format": {"type": "String"}}},
+  "conversionNoticeDontShowAgain": "Don't show this again",
+  "downloadConvertingTo": "Converting to {format}…",
+  "@downloadConvertingTo": {"description": "Shown after a download finishes, while its audio is converted (e.g. to MP3).", "placeholders": {"format": {"type": "String"}}},
+  "audioTrackLabel": "Audio track",
+  "@audioTrackLabel": {"description": "Advanced download option: which kind of audio track a video is merged with. Automatic keeps the file MP4 where possible."},
+  "audioTrackAac": "AAC (M4A)",
+  "audioTrackOpus": "Opus (WEBM)"
 }

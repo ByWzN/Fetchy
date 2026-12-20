@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_dimens.dart';
@@ -6,7 +8,16 @@ import '../../../app/widgets/fetchy_buttons.dart';
 import '../../../app/widgets/fetchy_rows.dart';
 import '../../../app/widgets/fetchy_selectors.dart';
 import '../../../app/widgets/fetchy_surface.dart';
+import '../../../core/settings/app_settings_service.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../downloader/download_job.dart';
+// The identity of a selection is derived in exactly one place; this screen
+// asks the same question the start boundary does rather than inventing its own
+// comparison. The import back from that file for DownloadSelection makes this
+// a cycle, which Dart resolves without trouble and which is preferable to a
+// second definition of what "the same download" means.
+import '../../downloader/download_job_request.dart';
+import '../../downloader/download_job_store.dart';
 import '../../downloader/download_options.dart';
 import '../../downloader/presentation/download_options_sheet.dart';
 import '../../history/format_helpers.dart';
@@ -15,6 +26,7 @@ import '../format_selector.dart';
 import '../media_info.dart';
 import '../media_selection_catalog.dart';
 import '../media_size.dart';
+import '../preview_choice.dart';
 
 /// What the user has chosen in the preview. Carried to the download layer
 /// when that exists.
@@ -39,6 +51,40 @@ class DownloadSelection {
   bool get isAudioOnly => audioOutput != null;
   bool get requiresMerge => candidate.requiresMerge;
 
+  /// What the engine is sent: [downloadOptions], plus — for a conversion
+  /// output such as MP3 — the format and bitrate to convert to. Also what a
+  /// Continue re-sends, so a converted download never resumes as a plain one.
+  ///
+  /// For a merged video, the container to write it in — the one the app
+  /// showed (see [FormatSelector.outputContainerOf]) — so the file is that
+  /// format whatever yt-dlp would otherwise have chosen.
+  DownloadOptions? get requestOptions {
+    final AudioOutputOption? output = audioOutput;
+    if (output == null) {
+      final String? container = candidate.requiresMerge
+          ? FormatSelector.outputContainerOf(candidate)
+          : null;
+      if (container == null) return downloadOptions;
+      final DownloadOptions base = downloadOptions ?? DownloadOptions.none;
+      return base.copyWith(
+        video: (base.video ?? const VideoDownloadOptions()).copyWith(
+          mergeContainer: container,
+        ),
+      );
+    }
+    if (!output.requiresProcessing) return downloadOptions;
+    final DownloadOptions base = downloadOptions ?? DownloadOptions.none;
+    return base.copyWith(
+      audio: (base.audio ?? const AudioDownloadOptions()).copyWith(
+        conversion: AudioConversion(
+          format: output.label.toLowerCase(),
+          bitrateKbps: output.outputBitrateKbps,
+          durationSeconds: mediaInfo.duration?.inSeconds,
+        ),
+      ),
+    );
+  }
+
   /// What the user will actually see the file saved as: their custom
   /// filename (video mode) or custom song title (audio mode) when they set
   /// one, otherwise the source title — matching exactly what
@@ -58,16 +104,37 @@ class MediaPreview extends StatefulWidget {
     super.key,
     required this.mediaInfo,
     required this.onDownloadRequested,
+    this.onSelectionChanged,
     this.isDownloading = false,
+    this.initialChoice,
+    this.onChoiceChanged,
   });
 
   final MediaInfo mediaInfo;
   final ValueChanged<DownloadSelection> onDownloadRequested;
 
+  /// Reports the selection currently chosen here, whenever it changes.
+  ///
+  /// This is the link that was missing: the quality, codec and audio choices
+  /// live in this widget's state, so without it the screen around it cannot
+  /// work out which download the user is actually looking at — and so could
+  /// not show that download's progress, only a Download button.
+  final ValueChanged<DownloadSelection?>? onSelectionChanged;
+
   /// Whether a download started from this preview is still running. Purely
   /// presentational: it puts the Download button into its busy state so the
   /// same download cannot be fired twice while the first is in flight.
   final bool isDownloading;
+
+  /// A quality picked for this media elsewhere (the share panel), to open
+  /// with instead of the defaults. Each part is applied only if this media
+  /// offers it; anything else keeps its default.
+  final PreviewChoice? initialChoice;
+
+  /// Reports the quality whenever the user changes it here, so the share
+  /// panel can hand it to Home. Only on the user's own changes: until then
+  /// the defaults are the choice, and Home arrives at them by itself.
+  final ValueChanged<PreviewChoice>? onChoiceChanged;
 
   @override
   State<MediaPreview> createState() => _MediaPreviewState();
@@ -75,6 +142,12 @@ class MediaPreview extends StatefulWidget {
 
 class _MediaPreviewState extends State<MediaPreview> {
   late MediaSelectionCatalog _catalog;
+
+  /// This media's formats exactly as extracted. Held so the Advanced codec /
+  /// dynamic-range preferences can re-narrow the quality ladder without a
+  /// second parse, and so the choices themselves always come from the full
+  /// source rather than from an already-narrowed pool.
+  late ParsedFormatCollection _parsed;
   late _MediaMode _mode;
 
   int? _selectedHeight;
@@ -95,10 +168,14 @@ class _MediaPreviewState extends State<MediaPreview> {
   /// [_selectedAudioOutput] getter below.
   AudioOutputOption? _advancedAudioOutput;
 
+  /// The last choice reported through [MediaPreview.onChoiceChanged].
+  PreviewChoice? _reportedChoice;
+
   @override
   void initState() {
     super.initState();
     _rebuildCatalog();
+    _applyInitialChoice();
   }
 
   @override
@@ -106,15 +183,71 @@ class _MediaPreviewState extends State<MediaPreview> {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.mediaInfo, oldWidget.mediaInfo)) {
       _rebuildCatalog();
+      _applyInitialChoice();
     }
   }
 
-  void _rebuildCatalog() {
-    final ParsedFormatCollection parsed = FormatParser.parse(
-      widget.mediaInfo.formats,
-    );
+  /// Opens on [MediaPreview.initialChoice] where this media allows it. Runs
+  /// before the first build, so the screen never shows the defaults first
+  /// and the selection reported to the page is already the chosen one.
+  void _applyInitialChoice() {
+    final PreviewChoice? choice = widget.initialChoice;
+    if (choice == null) return;
+    // Made on another extraction: its formats are not necessarily these.
+    final String? token = choice.extractionToken;
+    final String? current = widget.mediaInfo.extractionToken;
+    if (token != null && current != null && token != current) return;
 
-    _catalog = MediaSelectionCatalog.from(parsed);
+    if (choice.audioOnly) {
+      if (_catalog.audioOutputs.isNotEmpty) _mode = _MediaMode.audioOnly;
+    } else if (_catalog.hasVideo) {
+      _mode = _MediaMode.videoAndAudio;
+    }
+
+    final int? height = choice.height;
+    if (height != null && _catalog.resolutionForHeight(height) != null) {
+      _selectedHeight = height;
+    }
+
+    final String? label = choice.audioLabel;
+    if (label != null) {
+      for (final AudioOutputOption output in _catalog.audioOutputs) {
+        if (output.label == label) {
+          _normalAudioOutputChoice = output;
+          break;
+        }
+      }
+    }
+  }
+
+  /// The quality on screen, as the share panel hands it over: what the
+  /// download would actually be, so an Advanced pick reports its own height
+  /// and format rather than the chip underneath it.
+  PreviewChoice _currentChoice() => PreviewChoice(
+    audioOnly: _mode == _MediaMode.audioOnly,
+    height: _selectedResolution?.height,
+    audioLabel: _selectedAudioOutput?.label,
+    extractionToken: widget.mediaInfo.extractionToken,
+  );
+
+  /// Called after each change the user makes to the quality, never from
+  /// build. Repeats of the same choice are not reported.
+  void _reportChoice() {
+    final ValueChanged<PreviewChoice>? report = widget.onChoiceChanged;
+    if (report == null) return;
+    final PreviewChoice choice = _currentChoice();
+    if (choice == _reportedChoice) return;
+    _reportedChoice = choice;
+    report(choice);
+  }
+
+  void _rebuildCatalog() {
+    _parsed = FormatParser.parse(widget.mediaInfo.formats);
+
+    _catalog = MediaSelectionCatalog.from(
+      _parsed,
+      capabilities: AudioProcessingCapabilities.bundled,
+    );
 
     _mode = _catalog.hasVideo ? _MediaMode.videoAndAudio : _MediaMode.audioOnly;
     _selectedHeight = _catalog.best?.height;
@@ -126,6 +259,33 @@ class _MediaPreviewState extends State<MediaPreview> {
     _downloadOptions = DownloadOptions.none;
     _advancedResolution = null;
     _advancedAudioOutput = null;
+  }
+
+  /// Re-derives the quality ladder under the current Advanced codec and
+  /// dynamic-range preferences.
+  ///
+  /// The selector itself is untouched: it runs exactly as before, on a pool
+  /// narrowed to the formats that satisfy the preferences. "Automatic" for
+  /// both rebuilds the unconstrained catalog, so nothing about the previous
+  /// behaviour changes.
+  void _applyFormatPreferences() {
+    final VideoDownloadOptions? video = _downloadOptions.video;
+
+    _catalog = MediaSelectionCatalog.from(
+      _parsed,
+      capabilities: AudioProcessingCapabilities.bundled,
+      videoCodec: video?.videoCodec,
+      dynamicRange: DynamicRangeBucket.fromWire(video?.dynamicRange),
+      audioTrack: AudioTrackPreference.fromWire(video?.audioTrack),
+    );
+
+    // Keep the quality the user had if the narrowed ladder still offers it,
+    // otherwise fall back to the best it does offer. Never leaves a height
+    // selected that no longer exists.
+    final int? height = _selectedHeight;
+    if (height == null || _catalog.resolutionForHeight(height) == null) {
+      _selectedHeight = _catalog.best?.height;
+    }
   }
 
   ResolutionOption? get _selectedResolution {
@@ -165,6 +325,50 @@ class _MediaPreviewState extends State<MediaPreview> {
   bool get _canDownload {
     if (_mode == _MediaMode.audioOnly) return _selectedAudioOutput != null;
     return _selectedResolution != null;
+  }
+
+  /// The selection the Download button would dispatch right now, or null when
+  /// nothing usable is chosen yet.
+  ///
+  /// Shared with the button's own label so the two can never disagree about
+  /// what is about to be downloaded: the job it matches is the job it starts.
+  /// Side-effect free — [_onDownloadPressed] keeps the artwork handling.
+  DownloadSelection? _currentSelection() {
+    final DownloadOptions? options = _downloadOptions.isEmpty
+        ? null
+        : _downloadOptions;
+
+    if (_mode == _MediaMode.audioOnly) {
+      final AudioOutputOption? output = _selectedAudioOutput;
+      if (output == null) return null;
+      return DownloadSelection(
+        mediaInfo: widget.mediaInfo,
+        candidate: output.source,
+        audioOutput: output,
+        downloadOptions: options,
+      );
+    }
+
+    final ResolutionOption? resolution = _selectedResolution;
+    if (resolution == null) return null;
+    return DownloadSelection(
+      mediaInfo: widget.mediaInfo,
+      candidate: resolution.candidate,
+      downloadOptions: options,
+    );
+  }
+
+  /// The job that owns the selection currently chosen, read from the store
+  /// rather than remembered here: a pause, a cancel or a completion can happen
+  /// while this screen is open, in this isolate or the share panel's, and the
+  /// button must follow the record instead of a stale guess.
+  ///
+  /// One resolution for the label and for what the press does, so they cannot
+  /// disagree.
+  DownloadJob? _jobForSelection() {
+    final DownloadSelection? selection = _currentSelection();
+    if (selection == null) return null;
+    return jobForSelection(selection);
   }
 
   void _onDownloadPressed() {
@@ -211,11 +415,25 @@ class _MediaPreviewState extends State<MediaPreview> {
     );
   }
 
+  /// Announces the current selection after the frame that changed it, so a
+  /// listener is free to call setState without doing so during a build.
+  void _announceSelection() {
+    final ValueChanged<DownloadSelection?>? report = widget.onSelectionChanged;
+    if (report == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) report(_currentSelection());
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations strings = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
+
+    // Every rebuild: the selectors, the Advanced sheet and a re-derived
+    // catalog all change the selection, and all of them rebuild.
+    _announceSelection();
 
     return FetchySurface(
       padding: EdgeInsets.zero,
@@ -268,11 +486,36 @@ class _MediaPreviewState extends State<MediaPreview> {
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: FetchyPrimaryButton(
-                        label: strings.download,
-                        busyLabel: strings.downloadStarting,
-                        busy: widget.isDownloading,
-                        onPressed: _canDownload ? _onDownloadPressed : null,
+                      // Rebuilt from the job record, so pausing a download
+                      // and coming back here shows Continue rather than
+                      // Download for the very same selection.
+                      child: ValueListenableBuilder<List<DownloadJob>>(
+                        valueListenable: DownloadJobStore.instance.jobs,
+                        builder: (BuildContext context, List<DownloadJob> _, Widget? _) {
+                          final DownloadJob? owner = _jobForSelection();
+                          // Running: this selection is already being
+                          // downloaded, by this screen or anywhere else, so
+                          // the button says so rather than offering to start
+                          // it again. Stopped but resumable: Continue.
+                          final bool running = owner?.state.isActive ?? false;
+                          final bool resumable = owner != null && owner.canResume;
+                          return FetchyPrimaryButton(
+                            label: resumable
+                                ? strings.downloadContinue
+                                : strings.download,
+                            // Through the button's own icon slot, so Continue
+                            // gets exactly the Download glyph's size, colour,
+                            // placement and busy spinner — only the glyph
+                            // itself changes, to the one the active download's
+                            // card already uses for Continue.
+                            icon: resumable
+                                ? DownloadActionIcons.resume
+                                : DownloadActionIcons.download,
+                            busyLabel: strings.downloadDownloading,
+                            busy: widget.isDownloading || running,
+                            onPressed: _canDownload ? _onDownloadPressed : null,
+                          );
+                        },
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -289,7 +532,14 @@ class _MediaPreviewState extends State<MediaPreview> {
                       size: 54,
                       iconSize: 22,
                       borderRadius: AppShape.hero,
-                      onPressed: _onDownloadOptionsPressed,
+                      // Options describe a download that has not started
+                      // yet, so once one is running they cannot be applied.
+                      // Left tappable on purpose rather than greyed out: a
+                      // dead control invites repeated tapping, whereas this
+                      // says why nothing happened and what to do instead.
+                      onPressed: widget.isDownloading
+                          ? () => _notifyOptionsLocked(strings)
+                          : _onDownloadOptionsPressed,
                     ),
                   ],
                 ),
@@ -339,15 +589,14 @@ class _MediaPreviewState extends State<MediaPreview> {
     if (_mode == _MediaMode.audioOnly) {
       final AudioOutputOption? output = _selectedAudioOutput;
       if (output != null) {
-        // Distinguishes a real source format from a (currently never
-        // offered, but honestly labeled if it ever is) conversion target —
+        // Distinguishes a real source format from a conversion target —
         // never silently presented as if they were the same thing.
         final String formatValue = output.requiresProcessing
             ? strings.convertToFormat(output.label)
             : output.label;
         rows.add(_SummaryRow(label: strings.summaryLabelFormat, value: formatValue));
 
-        final double? bitrate = output.sourceBitrate;
+        final double? bitrate = output.bitrate;
         if (bitrate != null && bitrate > 0) {
           rows.add(
             _SummaryRow(
@@ -385,7 +634,9 @@ class _MediaPreviewState extends State<MediaPreview> {
         rows.add(
           _SummaryRow(
             label: strings.summaryLabelFormat,
-            value: (resolution.candidate.primary.extension ?? '').toUpperCase(),
+            // The file's real container, not the video stream's.
+            value: (FormatSelector.outputContainerOf(resolution.candidate) ?? '')
+                .toUpperCase(),
           ),
         );
         rows.add(
@@ -483,6 +734,15 @@ class _MediaPreviewState extends State<MediaPreview> {
   /// [_selectedAudioOutput] — and therefore the download itself and every
   /// size/label shown for it — reflect exactly that pick, not the
   /// ordinary selector.
+  /// Explains why Download Options will not open mid-download.
+  void _notifyOptionsLocked(AppLocalizations strings) {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: Text(strings.downloadOptionsLockedWhileDownloading)),
+    );
+  }
+
   Future<void> _onDownloadOptionsPressed() async {
     final DownloadOptions? result = await showDownloadOptionsSheet(
       context,
@@ -528,6 +788,10 @@ class _MediaPreviewState extends State<MediaPreview> {
     final AdvancedFormatSelection? advancedAudioFormat = result.audio?.advancedFormat;
     setState(() {
       _downloadOptions = result;
+      // Codec / dynamic range narrow the pool the ordinary quality selection
+      // draws from, so the ladder (and its sizes) are rebuilt before the
+      // override below is resolved against it.
+      _applyFormatPreferences();
       _advancedResolution = advancedVideoFormat == null
           ? null
           : _catalog.advancedEntryForFormatId(
@@ -538,6 +802,9 @@ class _MediaPreviewState extends State<MediaPreview> {
           ? null
           : _catalog.advancedAudioEntryForFormatId(advancedAudioFormat.formatId);
     });
+    // An Advanced pick changes what the download is, so the quality the
+    // share panel hands over follows it.
+    _reportChoice();
   }
 
   Duration? get _duration => widget.mediaInfo.duration;
@@ -549,6 +816,18 @@ class _MediaPreviewState extends State<MediaPreview> {
   static String _describeSize(MediaSize size, AppLocalizations strings) {
     if (!size.isKnown) return strings.sizeUnavailable;
     return formatFileSize(size.bytes!);
+  }
+
+  /// A quality chip's caption: its size, plus the container when the file
+  /// would not be an MP4 — so a quality only offered as WEBM says so before
+  /// it is picked.
+  String? _qualityCaption(ResolutionOption option) {
+    final String? container = FormatSelector.outputContainerOf(option.candidate);
+    final String? size = _chipSize(option.size(_duration));
+    final String? note =
+        (container == null || container == 'mp4') ? null : container.toUpperCase();
+    final String caption = <String?>[size, note].whereType<String>().join(' · ');
+    return caption.isEmpty ? null : caption;
   }
 
   /// The compact form used inside a chip; unknown sizes are omitted there
@@ -576,7 +855,10 @@ class _MediaPreviewState extends State<MediaPreview> {
       children.addAll(<Widget>[
         _MediaModeSelector(
           mode: _mode,
-          onChanged: (_MediaMode mode) => setState(() => _mode = mode),
+          onChanged: (_MediaMode mode) {
+            setState(() => _mode = mode);
+            _reportChoice();
+          },
           videoLabel: strings.mediaTypeVideoAudio,
           audioLabel: strings.mediaTypeAudioOnly,
         ),
@@ -609,16 +891,19 @@ class _MediaPreviewState extends State<MediaPreview> {
           children: tiers
               .map((MapEntry<QualityTier, ResolutionOption> entry) {
                 return FetchyChoiceChip(
+                  // Label only. A tier and the resolution it maps to are the
+                  // same download, so any second line here just repeats the
+                  // Resolution row below — which already gives the exact
+                  // resolution and its size. The tier answers "how good",
+                  // and nothing else.
                   label: _tierLabel(entry.key, strings),
-                  // The size drops to a second line rather than being
-                  // joined onto the label with a separator.
-                  caption: _chipSize(entry.value.size(_duration)),
                   isSelected: _selectedHeight == entry.value.height,
                   onTap: () {
                     setState(() {
                       _selectedHeight = entry.value.height;
                       _clearAdvancedFormatOverride();
                     });
+                    _reportChoice();
                   },
                 );
               })
@@ -639,13 +924,14 @@ class _MediaPreviewState extends State<MediaPreview> {
               .map((ResolutionOption option) {
                 return FetchyChoiceChip(
                   label: option.standardLabel ?? strings.qualityUnavailable,
-                  caption: _chipSize(option.size(_duration)),
+                  caption: _qualityCaption(option),
                   isSelected: _selectedHeight == option.height,
                   onTap: () {
                     setState(() {
                       _selectedHeight = option.height;
                       _clearAdvancedFormatOverride();
                     });
+                    _reportChoice();
                   },
                 );
               })
@@ -670,7 +956,9 @@ class _MediaPreviewState extends State<MediaPreview> {
             .map((AudioOutputOption output) {
               return FetchyChoiceChip(
                 label: output.label,
-                caption: _chipSize(output.size(_duration)),
+                caption: output.requiresProcessing
+                    ? strings.audioConvertedCaption
+                    : MediaPreviewCaptions.audioFormatCaption(output),
                 isSelected: _selectedAudioOutput?.label == output.label,
                 onTap: () {
                   // Picking a plain chip means "use the ordinary
@@ -681,6 +969,10 @@ class _MediaPreviewState extends State<MediaPreview> {
                     _normalAudioOutputChoice = output;
                     _advancedAudioOutput = null;
                   });
+                  _reportChoice();
+                  if (output.requiresProcessing) {
+                    unawaited(_explainConversion(output));
+                  }
                 },
               );
             })
@@ -690,6 +982,52 @@ class _MediaPreviewState extends State<MediaPreview> {
   }
 
   String _tierLabel(QualityTier tier, AppLocalizations strings) => tier.label(strings);
+
+  /// Says once that a conversion takes longer than a plain download — until
+  /// the user ticks "Don't show this again". Informational only: the choice
+  /// stands either way.
+  Future<void> _explainConversion(AudioOutputOption output) async {
+    final AppSettingsService settings = AppSettingsService.instance;
+    if (await settings.loadConversionNoticeDismissed()) return;
+    if (!mounted) return;
+
+    final AppLocalizations strings = AppLocalizations.of(context);
+    bool dontShowAgain = false;
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext context) => StatefulBuilder(
+        builder: (BuildContext context, StateSetter setDialogState) => AlertDialog(
+          scrollable: true,
+          title: Text(strings.conversionNoticeTitle(output.label)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(strings.conversionNoticeBody(output.label)),
+              const SizedBox(height: AppSpacing.md),
+              CheckboxListTile(
+                value: dontShowAgain,
+                onChanged: (bool? value) =>
+                    setDialogState(() => dontShowAgain = value ?? false),
+                title: Text(strings.conversionNoticeDontShowAgain),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(strings.commonOk),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (dontShowAgain) await settings.saveConversionNoticeDismissed(true);
+  }
+
 }
 
 /// One label/value line inside [_MediaPreviewState._buildDownloadSummaryCard].
@@ -871,5 +1209,25 @@ class _ThumbnailPlaceholder extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// How an audio choice is captioned.
+///
+/// Named and public so the presentation rule can be tested directly. Quality
+/// (tier) cards deliberately have no caption at all: the Resolution row below
+/// them already gives the exact resolution and its size, so a second line
+/// there only repeats it.
+class MediaPreviewCaptions {
+  const MediaPreviewCaptions._();
+
+
+  /// The container for an audio choice ("MP3"). The chip's label already
+  /// carries the bitrate, so this completes it rather than repeating it.
+  static String? audioFormatCaption(AudioOutputOption output) {
+    final String? container = output.source.primary.extension
+        ?.trim()
+        .toUpperCase();
+    return (container == null || container.isEmpty) ? null : container;
   }
 }

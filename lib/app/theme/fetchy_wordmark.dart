@@ -1,53 +1,34 @@
 import 'package:flutter/material.dart';
 
-import 'app_colors.dart';
 import 'fetchy_hook_icon.dart';
 
-/// Fetchy's wordmark: the hook mark followed by a gradient-filled
-/// "Fetchy", used wherever the app names itself.
+/// Fetchy's logotype: the app icon's own mark as the F, with "etchy" set
+/// close beside it so the two read as one word.
 ///
-/// The mark and the word share one gradient definition, so the lockup
-/// reads as a single object rather than as an icon placed next to some
-/// text.
+/// An image rather than something drawn here, so Home shows exactly what the
+/// launch screen shows — the same artwork, in the app icon's own colours,
+/// with the letters shaded to match the mark at their height. Both are made
+/// from the icon's source art by one generator; the launch screen's version
+/// is res/drawable-*/splash_icon.png.
 class FetchyWordmark extends StatelessWidget {
-  const FetchyWordmark({super.key, this.fontSize = 24, this.includeMark = true});
+  const FetchyWordmark({super.key, this.height = 56});
 
-  final double fontSize;
-  final bool includeMark;
+  final double height;
 
-  static const LinearGradient _gradient = LinearGradient(
-    colors: AppColors.brandGradient,
-    stops: AppColors.brandGradientStops,
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  static const String asset = 'assets/brand/fetchy_logotype.png';
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        if (includeMark) ...<Widget>[
-          FetchyHookIcon(size: fontSize * 1.16, gradient: _gradient),
-          SizedBox(width: fontSize * 0.34),
-        ],
-        ShaderMask(
-          shaderCallback: _gradient.createShader,
-          child: Text(
-            // The product name is a proper noun and is never translated,
-            // in any locale.
-            'Fetchy',
-            textDirection: TextDirection.ltr,
-            style: TextStyle(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
+    return Semantics(
+      label: 'Fetchy',
+      image: true,
+      child: Image.asset(
+        asset,
+        height: height,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        excludeFromSemantics: true,
+      ),
     );
   }
 }

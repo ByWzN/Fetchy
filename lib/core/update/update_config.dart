@@ -37,6 +37,14 @@ class UpdateConfig {
     caseSensitive: false,
   );
 
+  /// Among those, the build that runs on every supported device. Releases
+  /// name it `fetchy-<version>-universal.apk`; the updater prefers it over
+  /// per-architecture builds such as `fetchy-<version>-arm64-v8a.apk`.
+  static final RegExp universalApkPattern = RegExp(
+    r'[-_]universal\.apk$',
+    caseSensitive: false,
+  );
+
   // --------------------------------------------------------------------------
   // Derived — no need to change these.
   // --------------------------------------------------------------------------

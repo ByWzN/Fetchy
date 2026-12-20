@@ -1,3 +1,5 @@
+import '../diagnostics/app_log.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../platform/platform_channels.dart';
@@ -15,6 +17,10 @@ enum EngineUpdateResultKind {
   /// as a version change, since that would risk displaying a version that
   /// isn't actually what's installed.
   verificationFailed,
+
+  /// Not run, because downloads are in progress: an update replaces the
+  /// engine they are using. Nothing was changed.
+  deferredForDownloads,
 }
 
 class EngineUpdateResult {
@@ -83,31 +89,71 @@ class EngineUpdateService {
   /// [EngineUpdateFailure] with a short, plain-language message on
   /// failure; a failed update never modifies the previously working
   /// runtime.
+  /// What the native verdict means for the user.
+  ///
+  /// Native judges the outcome by the engine actually running, not by the
+  /// library's own record (see EngineVersionCheck), and says so in `verdict`.
+  /// Only an explicit `up_to_date` or `updated` with a version is reported as
+  /// such; anything missing, unknown or inconsistent is "could not verify" —
+  /// never "up to date" by default.
+  @visibleForTesting
+  static EngineUpdateResult resultFromNative(Map<Object?, Object?>? result) {
+    final String? verdict = result?['verdict'] as String?;
+    final String? version = result?['version'] as String?;
+
+    if (verdict == 'deferred_downloads') {
+      return const EngineUpdateResult(
+        kind: EngineUpdateResultKind.deferredForDownloads,
+      );
+    }
+    if (version == null || version.trim().isEmpty) {
+      return const EngineUpdateResult(
+        kind: EngineUpdateResultKind.verificationFailed,
+      );
+    }
+    switch (verdict) {
+      case 'up_to_date':
+        return EngineUpdateResult(
+          kind: EngineUpdateResultKind.alreadyUpToDate,
+          version: version,
+        );
+      case 'updated':
+        return EngineUpdateResult(
+          kind: EngineUpdateResultKind.updated,
+          version: version,
+        );
+      default:
+        return const EngineUpdateResult(
+          kind: EngineUpdateResultKind.verificationFailed,
+        );
+    }
+  }
+
   Future<EngineUpdateResult> update() async {
     try {
       final Map<Object?, Object?>? result = await PlatformChannels
           .engineChannel
           .invokeMapMethod<Object?, Object?>(PlatformChannels.updateYtDlp);
 
-      final String? status = result?['status'] as String?;
-      final String? version = result?['version'] as String?;
-
-      if (version == null) {
-        return const EngineUpdateResult(
-          kind: EngineUpdateResultKind.verificationFailed,
+      final EngineUpdateResult outcome = resultFromNative(result);
+      if (outcome.kind == EngineUpdateResultKind.verificationFailed) {
+        AppLog.instance.warning(
+          LogSource.engine,
+          "yt-dlp update finished but its version couldn't be verified",
+          details: result?.toString(),
         );
       }
-      return EngineUpdateResult(
-        kind: status == 'ALREADY_UP_TO_DATE'
-            ? EngineUpdateResultKind.alreadyUpToDate
-            : EngineUpdateResultKind.updated,
-        version: version,
-      );
+      return outcome;
     } on MissingPluginException {
       throw const EngineUpdateFailure(
         'Native engine is not registered on this build.',
       );
     } on PlatformException catch (error) {
+      AppLog.instance.error(
+        LogSource.engine,
+        'yt-dlp update failed',
+        details: '${error.code}: ${error.message ?? ''}',
+      );
       throw EngineUpdateFailure(error.message ?? 'Failed to update yt-dlp.');
     }
   }

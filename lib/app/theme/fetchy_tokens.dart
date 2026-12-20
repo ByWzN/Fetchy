@@ -32,8 +32,8 @@ class FetchyTokens extends ThemeExtension<FetchyTokens> {
   });
 
   /// The primary action's fill: cyan into blue, but a deeper, narrower ramp
-  /// than the wordmark's. See [AppColors.buttonGradientLight] for why the
-  /// two are not the same gradient.
+  /// than the wordmark's. See [AppColors.buttonGradient] for why the two
+  /// are not the same gradient.
   final List<Color> accentGradient;
 
   /// The download bar's fill.
@@ -84,13 +84,13 @@ class FetchyTokens extends ThemeExtension<FetchyTokens> {
   final Color shadow;
 
   static const FetchyTokens light = FetchyTokens(
-    accentGradient: AppColors.buttonGradientLight,
+    accentGradient: AppColors.buttonGradient,
     progressGradient: AppColors.progressGradientLight,
     pageGradient: <Color>[Color(0xFFF7FAFE), AppColors.lightBackground],
     surfaceRaised: AppColors.lightSurface,
     surfaceSunken: AppColors.lightContainerHigh,
-    surfaceSelected: Color(0xFFDCEAFE),
-    onSurfaceSelected: Color(0xFF08326F),
+    surfaceSelected: Color(0xFFCDE7FA),
+    onSurfaceSelected: Color(0xFF0C4A6E),
     hairline: AppColors.lightOutlineVariant,
     progressTrack: Color(0xFFDDE7F3),
     successFg: Color(0xFF07775A),
@@ -101,7 +101,7 @@ class FetchyTokens extends ThemeExtension<FetchyTokens> {
   );
 
   static const FetchyTokens dark = FetchyTokens(
-    accentGradient: AppColors.buttonGradientDark,
+    accentGradient: AppColors.buttonGradient,
     progressGradient: AppColors.brandGradientDark,
     pageGradient: <Color>[Color(0xFF0A1220), AppColors.darkSurface],
     surfaceRaised: AppColors.darkContainer,

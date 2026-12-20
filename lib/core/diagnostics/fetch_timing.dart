@@ -13,6 +13,40 @@ import 'package:flutter/foundation.dart';
 /// already-cheap allocation, no behavior change either way.
 const bool kFetchTimingDiagnostics = true;
 
+/// TEMPORARY: the Dart half of the share-launch latency timeline.
+///
+/// The native half is logged by ShareActivity under the run id
+/// `SHARE_LAUNCH` (process age, Activity creation, engine configuration, the
+/// moment Flutter's first frame is actually displayed). This covers what only
+/// Dart can see: when `main()` began, when settings were loaded, when the
+/// first frame was built. Each line carries the wall-clock time so the two
+/// logs can be laid side by side.
+class LaunchTiming {
+  LaunchTiming._() : _stopwatch = Stopwatch()..start();
+
+  static final LaunchTiming instance = LaunchTiming._();
+
+  final Stopwatch _stopwatch;
+  int _lastMs = 0;
+
+  void checkpoint(String label) {
+    if (!kFetchTimingDiagnostics) return;
+    final int elapsed = _stopwatch.elapsedMilliseconds;
+    final int delta = elapsed - _lastMs;
+    _lastMs = elapsed;
+    final DateTime now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final String wall =
+        '${two(now.hour)}:${two(now.minute)}:${two(now.second)}.'
+        '${now.millisecond.toString().padLeft(3, '0')}';
+    final String route = PlatformDispatcher.instance.defaultRouteName;
+    debugPrint(
+      '[FetchyTiming] [DART_LAUNCH] $wall | +${elapsed}ms | delta=${delta}ms | '
+      '$label | route=$route',
+    );
+  }
+}
+
 /// One instance per Fetch attempt, identified by a short run id (F001,
 /// F002, ...) that every log line for that attempt carries — including
 /// the native side's, via the `timingRunId` argument threaded through the

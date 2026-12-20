@@ -3,8 +3,6 @@ package com.example.fetchy.sessions
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
 import com.example.fetchy.domains.DomainMatcher
 import java.io.File
 
@@ -29,19 +27,10 @@ data class CustomCookieRecord(
 /// competing one.
 class CustomCookieStore(private val appContext: Context) {
 
-    private val prefs: SharedPreferences by lazy {
-        val masterKey = MasterKey.Builder(appContext)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
-
-        EncryptedSharedPreferences.create(
-            appContext,
-            PREFS_FILE_NAME,
-            masterKey,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-    }
+    /// Opened the same way as [PlatformSessionStore]'s, through
+    /// [SecureStoreHandle] — see there.
+    private val prefs: SharedPreferences
+        get() = SecureStoreHandle.forFile(appContext, PREFS_FILE_NAME).prefs()
 
     /// Parses [rawCookieText] (a Netscape cookies.txt file, or pasted text
     /// in the same format), keeps only rows whose domain genuinely belongs
@@ -55,7 +44,10 @@ class CustomCookieStore(private val appContext: Context) {
         val filtered = allRows.filter { DomainMatcher.matches(it.domain.removePrefix("."), domain) }
 
         if (filtered.isEmpty()) {
-            throw InvalidCookieFileException("No cookies matching $domain were found in this data.")
+            throw InvalidCookieFileException(
+                "No cookies matching $domain were found in this data.",
+                InvalidCookieFileException.REASON_NO_MATCH,
+            )
         }
 
         val serialized = NetscapeCookieFile.serialize(filtered)
@@ -68,11 +60,18 @@ class CustomCookieStore(private val appContext: Context) {
             .putString(metadataKey(domain), summary)
             .apply()
         addToIndex(domain)
+        SessionStoreHealth.clearReset(appContext, PREFS_FILE_NAME)
 
         return CustomCookieRecord(domain = domain, createdAtMillis = now, metadata = summary)
     }
 
-    fun listRecords(): List<CustomCookieRecord> = domainIndex().sorted().mapNotNull(::getRecord)
+    /// Empty while the store cannot be read; the reason is reported through
+    /// [SessionStoreHealth].
+    fun listRecords(): List<CustomCookieRecord> = try {
+        domainIndex().sorted().mapNotNull(::getRecord)
+    } catch (unavailable: SessionStoreUnavailableException) {
+        emptyList()
+    }
 
     fun getRecord(domain: String): CustomCookieRecord? {
         val createdAt = prefs.getLong(createdAtKey(domain), 0L).takeIf { it > 0 } ?: return null
@@ -93,23 +92,18 @@ class CustomCookieStore(private val appContext: Context) {
             .remove(metadataKey(domain))
             .apply()
         removeFromIndex(domain)
-        cookiesFileFor(domain).takeIf { it.exists() }?.delete()
     }
 
-    /// Writes the stored cookies for [domain] to a private-cache file
-    /// yt-dlp's `--cookies` option can read — the same contract as
-    /// [PlatformSessionStore.cookiesFileFor]. Callers delete it once the
-    /// yt-dlp invocation that needed it has finished.
-    fun cookiesFileFor(domain: String): File {
-        val dir = File(appContext.cacheDir, "custom_cookies").apply { mkdirs() }
-        return File(dir, "${domain}_cookies.txt")
-    }
-
+    /// A run's own cookie file for [domain] — the same contract as
+    /// [PlatformSessionStore.materializeCookiesFile], including carrying on
+    /// without a session while the store cannot be read.
     fun materializeCookiesFile(domain: String): File? {
-        val serialized = prefs.getString(cookiesKey(domain), null) ?: return null
-        val file = cookiesFileFor(domain)
-        file.writeText(serialized)
-        return file
+        val serialized = try {
+            prefs.getString(cookiesKey(domain), null)
+        } catch (unavailable: SessionStoreUnavailableException) {
+            null
+        } ?: return null
+        return CookieTempFiles.of(appContext).create(serialized)
     }
 
     /// Finds the stored custom-cookie domain whose site family [host]
@@ -122,7 +116,11 @@ class CustomCookieStore(private val appContext: Context) {
     /// shadow it.
     fun materializeCookiesFileForHost(host: String?): File? {
         if (host.isNullOrBlank()) return null
-        val domain = domainIndex().firstOrNull { DomainMatcher.matches(host, it) } ?: return null
+        val domain = try {
+            domainIndex().firstOrNull { DomainMatcher.matches(host, it) }
+        } catch (unavailable: SessionStoreUnavailableException) {
+            null
+        } ?: return null
         return materializeCookiesFile(domain)
     }
 
@@ -150,7 +148,8 @@ class CustomCookieStore(private val appContext: Context) {
     private fun metadataKey(domain: String) = "$domain.metadata"
 
     companion object {
-        private const val PREFS_FILE_NAME = "fetchy_custom_cookies_secure"
+        /// Also named in the backup rules, which must exclude it.
+        const val PREFS_FILE_NAME = "fetchy_custom_cookies_secure"
         private const val INDEX_KEY = "domains"
     }
 }

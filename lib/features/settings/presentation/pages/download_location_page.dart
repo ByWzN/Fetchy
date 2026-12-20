@@ -195,7 +195,6 @@ class _DownloadLocationPageState extends State<DownloadLocationPage> {
     return SettingsSection(
       title: strings.downloadLocationBaseFolderTitle,
       icon: Icons.folder_outlined,
-      dividerIndent: 0,
       children: <Widget>[
         for (final StorageBase base in StorageBase.values) ...<Widget>[
           Padding(
@@ -251,7 +250,6 @@ class _DownloadLocationPageState extends State<DownloadLocationPage> {
     return SettingsSection(
       title: strings.downloadLocationOrganizationTitle,
       icon: Icons.rule_folder_outlined,
-      dividerIndent: 0,
       children: <Widget>[
         FetchyListRow(
           leading: const FetchyLeadingIcon(icon: Icons.create_new_folder_outlined),
