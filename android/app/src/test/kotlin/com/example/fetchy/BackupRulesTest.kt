@@ -36,9 +36,9 @@ class BackupRulesTest {
     /// The app's storage as Android lays it out, and the directory each
     /// backup domain names (FullBackup's domain tokens).
     private object Device {
-        val dataDir: Path = Paths.get("data", "data", "com.example.fetchy")
+        val dataDir: Path = Paths.get("data", "data", "com.bywzn.fetchy")
         val externalFilesDir: Path =
-            Paths.get("storage", "emulated", "0", "Android", "data", "com.example.fetchy", "files")
+            Paths.get("storage", "emulated", "0", "Android", "data", "com.bywzn.fetchy", "files")
         val filesDir: Path = dataDir.resolve("files")
 
         fun domainDir(domain: String): Path? = when (domain) {

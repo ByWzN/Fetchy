@@ -48,7 +48,7 @@ class _FakeInstaller implements UpdateInstaller {
   Future<InstalledAppVersion?> installedVersion() async => InstalledAppVersion(
     versionName: versionName,
     versionCode: versionCode,
-    packageName: 'com.example.fetchy',
+    packageName: 'com.bywzn.fetchy',
   );
 
   @override
@@ -117,7 +117,7 @@ UpdateCheckOutcome evaluateWith({
     installed: InstalledAppVersion(
       versionName: installedName,
       versionCode: installedCode,
-      packageName: 'com.example.fetchy',
+      packageName: 'com.bywzn.fetchy',
     ),
   );
 }

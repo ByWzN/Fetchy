@@ -57,7 +57,18 @@ android {
     ndkVersion = flutter.ndkVersion
 
     defaultConfig {
-        applicationId = "com.example.fetchy"
+        // The app's identity on a device and with Google. Not a "com.example"
+        // id: Google refuses to register those, and since 2026 an
+        // unregistered developer's APK can hang in the installer while
+        // Android's developer verifier checks it. Changing this makes a
+        // different app: it cannot update over an install of the old id
+        // (com.example.fetchy, versions up to 1.0.0+2).
+        //
+        // `namespace` above stays com.example.fetchy on purpose. It only
+        // names the Kotlin package and the generated R class; nothing outside
+        // the APK sees it, and every runtime lookup uses the real package
+        // name (context.packageName, the manifest's ${applicationId}).
+        applicationId = "com.bywzn.fetchy"
 
         minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
